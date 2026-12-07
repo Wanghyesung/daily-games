@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>차오르는 회랑</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="stat"><span class="lab">걸음</span><b id="hSteps">0</b></div>
+    <div class="stat"><span class="lab">층</span><b id="hFloor">1</b></div>
+    <div class="stat"><span class="lab">점수</span><b id="hScore">0</b></div>
+    <div class="stat"><span class="lab">물까지</span><b id="hTide">0</b></div>
+    <button id="mute" aria-label="소리 켜고 끄기">소리 켬</button>
+  </header>
+  <canvas id="c"></canvas>
+  <section id="start" class="overlay">
+    <h1>차오르는 회랑</h1>
+    <p class="sub">물이 차오르는 저택에서 방을 골라 놓으며 꼭대기로 올라가라</p>
+    <p class="how">옆 칸을 눌러 방 세 장 중 하나를 놓고 걸어가세요.<br>문이 이어진 방으로만 갑니다. 방향키·WASD, 1·2·3 도 됩니다.</p>
+    <p class="best" id="bestStart"></p>
+    <button id="startBtn" class="big">시작</button>
+  </section>
+  <section id="end" class="overlay hidden">
+    <h2 id="endTitle">끝</h2>
+    <p class="score">점수 <b id="endScore">0</b></p>
+    <p class="best" id="endBest"></p>
+    <button id="againBtn" class="big">다시 하기</button>
+  </section>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
