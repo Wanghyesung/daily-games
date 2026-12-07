@@ -1,0 +1,24 @@
+:root{--bg:#12203a;--cream:#f2e6c9;--teal:#3fb8af;--amber:#ffb347;--coral:#ff5e6c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--cream);font-family:system-ui,-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif;overflow:hidden;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#hud{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#0b1528;flex:0 0 auto}
+.stat{flex:1;display:flex;flex-direction:column;align-items:center;line-height:1.1;min-width:0}
+.lab{font-size:11px;opacity:.7}
+.stat b{font-size:20px;font-variant-numeric:tabular-nums}
+#hTide.warn{color:var(--coral)}
+#mute{background:transparent;color:var(--cream);border:1px solid var(--cream);border-radius:8px;padding:8px 8px;font-size:12px;min-height:40px}
+#c{flex:1 1 auto;width:100%;min-height:0;display:block;touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:rgba(18,32,58,.94)}
+.overlay.hidden{display:none}
+h1{font-size:34px;margin:0;color:var(--amber)}
+h2{font-size:30px;margin:0;color:var(--amber)}
+.sub{margin:0;font-size:16px;max-width:320px}
+.how{margin:0;font-size:14px;opacity:.85;max-width:320px;line-height:1.5}
+.best{margin:0;font-size:14px;color:var(--teal);min-height:1em}
+.score{font-size:20px;margin:0}
+.score b{font-size:36px;color:var(--amber)}
+.big{background:var(--amber);color:#12203a;border:0;border-radius:14px;font-size:22px;font-weight:700;padding:14px 48px;min-height:52px}
+.big:active{transform:scale(.96)}
+#start{padding-bottom:30vh}
+#end{padding-bottom:12vh}
