@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Games</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e3e1dc; --accent: #2f6fed; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #151517; --card: #1f1f22; --ink: #ececef; --muted: #9a9aa2; --line: #2e2e33; --accent: #7aa2ff; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  .game { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .game h2 { font-size: 19px; margin: 2px 0 6px; }
+  .game p { margin: 0 0 10px; }
+  .refs { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .refs a { color: inherit; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 9px 16px; border-radius: 10px; text-decoration: none; font-weight: 600; }
+  .play { background: var(--accent); color: #fff; }
+  .notes { border: 1px solid var(--line); color: var(--ink); }
+  .empty { color: var(--muted); padding: 32px 0; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Daily Games</h1>
+  <p class="lead">매일 아침 Claude 가 평 좋은 게임을 조사해서, 그 재미의 구조로 새 웹 게임을 하나씩 만듭니다.</p>
+  <div id="list"><p class="empty">불러오는 중…</p></div>
+</main>
+<script>
+  const REPO = 'https://github.com/Wanghyesung/daily-games/blob/main/';
+
+  function el(tag, props, children)
+  {
+    const node = Object.assign(document.createElement(tag), props || {});
+    for (const child of children || [])
+    {
+      node.append(child);
+    }
+    return node;
+  }
+
+  function card(game)
+  {
+    const refs = (game.inspiredBy || []).map((src, i) =>
+    {
+      const a = el('a', { href: src.url, textContent: src.name, target: '_blank', rel: 'noopener' });
+      return [i > 0 ? ', ' : '', a, ` (${src.score})`];
+    }).flat();
+    return el('article', { className: 'game' }, [
+      el('div', { className: 'meta', textContent: `${game.date} · ${game.genre}` }),
+      el('h2', { textContent: game.title }),
+      el('p', { textContent: game.summary }),
+      el('div', { className: 'refs' }, refs.length > 0 ? ['참고: ', ...refs] : []),
+      el('div', { className: 'row' }, [
+        el('a', { className: 'btn play', href: `games/${game.id}/`, textContent: '플레이' }),
+        el('a', { className: 'btn notes', href: `${REPO}games/${game.id}/NOTES.md`, textContent: '만든 과정', target: '_blank', rel: 'noopener' }),
+      ]),
+    ]);
+  }
+
+  fetch('games.json', { cache: 'no-store' })
+    .then((res) => res.json())
+    .then((games) =>
+    {
+      const list = document.getElementById('list');
+      list.replaceChildren(...(games.length > 0 ? games.map(card) : [el('p', { className: 'empty', textContent: '아직 게임이 없습니다. 내일 아침 9시에 첫 게임이 올라옵니다.' })]));
+    })
+    .catch(() =>
+    {
+      document.getElementById('list').replaceChildren(el('p', { className: 'empty', textContent: '목록을 불러오지 못했습니다.' }));
+    });
+</script>
+</body>
+</html>

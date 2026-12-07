@@ -1,0 +1,179 @@
+// 기능 : 게임 목록(games.json)과 게임 폴더가 규칙에 맞는지 본다 — 의존성 없음, 브라우저 없음
+//   node tools/check.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const GAMES_DIR = path.join(ROOT, 'games');
+const MAX_BYTES = 2 * 1024 * 1024;
+const ID_RE = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const URL_RE = /https?:\/\/[^\s'"`)<>]+/g;
+const ALLOWED_URL = /^http:\/\/www\.w3\.org\//;
+const CODE_EXT = new Set(['.html', '.htm', '.js', '.mjs', '.css', '.svg', '.json']);
+
+const errors = [];
+const fail = (msg) => errors.push(msg);
+
+function readGames()
+{
+    const file = path.join(ROOT, 'games.json');
+    try
+    {
+        const list = JSON.parse(fs.readFileSync(file, 'utf8'));
+        if (Array.isArray(list) === false)
+        {
+            fail('games.json 이 배열이 아니다');
+            return [];
+        }
+        return list;
+    }
+    catch (e)
+    {
+        fail(`games.json 을 읽지 못했다 — ${e.message}`);
+        return [];
+    }
+}
+
+function walk(dir)
+{
+    const out = [];
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true }))
+    {
+        const full = path.join(dir, ent.name);
+        if (ent.isDirectory() === true)
+        {
+            out.push(...walk(full));
+        }
+        else
+        {
+            out.push(full);
+        }
+    }
+    return out;
+}
+
+function checkEntry(game, index, seen)
+{
+    const where = `games.json[${index}]`;
+    for (const key of ['id', 'title', 'date', 'genre', 'summary'])
+    {
+        if (typeof game[key] !== 'string' || game[key].trim() === '')
+        {
+            fail(`${where}: '${key}' 가 비었다`);
+        }
+    }
+    if (typeof game.id !== 'string')
+    {
+        return;
+    }
+    if (ID_RE.test(game.id) === false)
+    {
+        fail(`${where}: id '${game.id}' 는 YYYY-MM-DD-영문소문자-slug 여야 한다`);
+    }
+    if (DATE_RE.test(game.date ?? '') === false || game.id.startsWith(game.date) === false)
+    {
+        fail(`${where}: date '${game.date}' 가 YYYY-MM-DD 가 아니거나 id 앞부분과 다르다`);
+    }
+    if (seen.has(game.id) === true)
+    {
+        fail(`${where}: id '${game.id}' 가 두 번 있다`);
+    }
+    seen.add(game.id);
+
+    if (Array.isArray(game.inspiredBy) === false || game.inspiredBy.length === 0)
+    {
+        fail(`${where}: inspiredBy 에 참고한 게임이 하나도 없다`);
+    }
+    else
+    {
+        game.inspiredBy.forEach((src, i) =>
+        {
+            for (const key of ['name', 'url', 'score'])
+            {
+                if (typeof src[key] !== 'string' || src[key].trim() === '')
+                {
+                    fail(`${where}.inspiredBy[${i}]: '${key}' 가 비었다 (평이 좋다는 숫자와 출처가 있어야 한다)`);
+                }
+            }
+        });
+    }
+
+    const dir = path.join(GAMES_DIR, game.id);
+    if (fs.existsSync(dir) === false)
+    {
+        fail(`${where}: 폴더 games/${game.id}/ 가 없다`);
+        return;
+    }
+    for (const need of ['index.html', 'NOTES.md'])
+    {
+        if (fs.existsSync(path.join(dir, need)) === false)
+        {
+            fail(`games/${game.id}/${need} 가 없다`);
+        }
+    }
+
+    let bytes = 0;
+    for (const file of walk(dir))
+    {
+        bytes += fs.statSync(file).size;
+        const ext = path.extname(file).toLowerCase();
+        if (CODE_EXT.has(ext) === false)
+        {
+            continue;
+        }
+        const text = fs.readFileSync(file, 'utf8');
+        for (const url of text.match(URL_RE) ?? [])
+        {
+            if (ALLOWED_URL.test(url) === false)
+            {
+                fail(`${path.relative(ROOT, file)}: 외부 주소 ${url} — 게임은 폴더 하나로 돌아가야 한다 (출처 링크는 NOTES.md 에)`);
+            }
+        }
+    }
+    if (bytes > MAX_BYTES)
+    {
+        fail(`games/${game.id}/ 가 ${(bytes / 1024 / 1024).toFixed(2)}MB — 2MB 를 넘는다`);
+    }
+
+    const html = fs.existsSync(path.join(dir, 'index.html')) === true ? fs.readFileSync(path.join(dir, 'index.html'), 'utf8') : '';
+    if (html !== '' && /<meta[^>]+name=["']viewport["']/i.test(html) === false)
+    {
+        fail(`games/${game.id}/index.html: <meta name="viewport"> 가 없다 (폰에서 작게 보인다)`);
+    }
+}
+
+const games = readGames();
+const seen = new Set();
+games.forEach((game, i) => checkEntry(game, i, seen));
+
+for (let i = 1; i < games.length; ++i)
+{
+    if ((games[i - 1].date ?? '') < (games[i].date ?? ''))
+    {
+        fail(`games.json: 최신이 위여야 한다 — '${games[i - 1].id}' 가 '${games[i].id}' 보다 앞에 있다`);
+    }
+}
+
+if (fs.existsSync(GAMES_DIR) === true)
+{
+    for (const ent of fs.readdirSync(GAMES_DIR, { withFileTypes: true }))
+    {
+        if (ent.isDirectory() === true && seen.has(ent.name) === false)
+        {
+            fail(`games/${ent.name}/ 가 games.json 에 없다`);
+        }
+    }
+}
+
+if (errors.length > 0)
+{
+    console.error(`검사 실패 ${errors.length}개`);
+    for (const e of errors)
+    {
+        console.error(`  - ${e}`);
+    }
+    process.exit(1);
+}
+console.log(`검사 통과 — 게임 ${games.length}개`);

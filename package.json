@@ -1,0 +1,12 @@
+{
+  "name": "daily-games",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

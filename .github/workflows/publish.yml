@@ -1,0 +1,60 @@
+# 기능 : main 을 GitHub Pages 에 배포하고, 새로 생긴 게임마다 폰 알림(ntfy)
+#   merge.yml 이 합친 뒤 workflow_dispatch(before = 합치기 전 main) 로 부른다. main 에 직접 push 해도 돈다
+name: publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      before:
+        description: '배포 전 main 커밋 — 이후에 생긴 게임만 알린다'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: node tools/check.mjs
+
+      - name: build site
+        run: |
+          mkdir -p _site
+          cp index.html games.json _site/
+          cp -r games _site/
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: notify
+        env:
+          NTFY_TOPIC: ${{ vars.NTFY_TOPIC }}
+          BEFORE: ${{ github.event.inputs.before || github.event.before }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: node tools/notify.mjs new
