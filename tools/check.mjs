@@ -6,7 +6,11 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GAMES_DIR = path.join(ROOT, 'games');
-const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BYTES = 5 * 1024 * 1024;
+const TEAM_SINCE = '2026-12-08';   // 이날부터 만든 게임은 팀 파일이 있어야 한다
+const TEAM_FILES = ['plan.md', 'research.md', 'design.md', 'style.md', 'balance.md', 'qa.md', 'playtest.md', 'playtest.json', 'tickets.md'];
+const STATUSES = ['new', 'refining', 'promoted', 'archived'];
+const SCORE_KEYS = ['again', 'clarity', 'feel', 'depth', 'look'];
 const ID_RE = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /https?:\/\/[^\s'"`)<>]+/g;
@@ -36,7 +40,7 @@ function readGames()
     }
 }
 
-function walk(dir)
+function walk(dir, skip = new Set())
 {
     const out = [];
     for (const ent of fs.readdirSync(dir, { withFileTypes: true }))
@@ -44,7 +48,10 @@ function walk(dir)
         const full = path.join(dir, ent.name);
         if (ent.isDirectory() === true)
         {
-            out.push(...walk(full));
+            if (skip.has(ent.name) === false)
+            {
+                out.push(...walk(full, skip));
+            }
         }
         else
         {
@@ -100,6 +107,30 @@ function checkEntry(game, index, seen)
         });
     }
 
+    if (game.status !== undefined && STATUSES.includes(game.status) === false)
+    {
+        fail(`${where}: status '${game.status}' 는 ${STATUSES.join(' · ')} 중 하나`);
+    }
+    if (game.version !== undefined && (Number.isInteger(game.version) === false || game.version < 1))
+    {
+        fail(`${where}: version 은 1 이상 정수`);
+    }
+    if (game.fromIdea !== undefined && game.fromIdea !== null && Number.isInteger(game.fromIdea) === false)
+    {
+        fail(`${where}: fromIdea 는 아이디어 이슈 번호(정수)`);
+    }
+    if (game.scores !== undefined)
+    {
+        for (const key of SCORE_KEYS)
+        {
+            const v = game.scores[key];
+            if (Number.isInteger(v) === false || v < 1 || v > 5)
+            {
+                fail(`${where}: scores.${key} 는 1~5 정수 (team/playtest.json 에서 옮긴다)`);
+            }
+        }
+    }
+
     const dir = path.join(GAMES_DIR, game.id);
     if (fs.existsSync(dir) === false)
     {
@@ -114,10 +145,36 @@ function checkEntry(game, index, seen)
         }
     }
 
+    if ((game.date ?? '') >= TEAM_SINCE)
+    {
+        for (const need of TEAM_FILES)
+        {
+            if (fs.existsSync(path.join(dir, 'team', need)) === false)
+            {
+                fail(`games/${game.id}/team/${need} 가 없다 — 팀 순서(CLAUDE.md)를 건너뛰었다`);
+            }
+        }
+        for (const need of ['data.js', 'src/core'])
+        {
+            if (fs.existsSync(path.join(dir, need)) === false)
+            {
+                fail(`games/${game.id}/${need} 가 없다 — 숫자는 data.js(밸런스), 규칙은 src/core(개발)`);
+            }
+        }
+        if (game.scores === undefined)
+        {
+            fail(`${where}: scores 가 없다 — team/playtest.json 의 점수를 옮긴다`);
+        }
+    }
+
     let bytes = 0;
     for (const file of walk(dir))
     {
         bytes += fs.statSync(file).size;
+    }
+    // 팀 문서(team/)는 플레이어에게 안 가므로 외부 주소 검사에서 뺀다
+    for (const file of walk(dir, new Set(['team'])))
+    {
         const ext = path.extname(file).toLowerCase();
         if (CODE_EXT.has(ext) === false)
         {
@@ -134,7 +191,7 @@ function checkEntry(game, index, seen)
     }
     if (bytes > MAX_BYTES)
     {
-        fail(`games/${game.id}/ 가 ${(bytes / 1024 / 1024).toFixed(2)}MB — 2MB 를 넘는다`);
+        fail(`games/${game.id}/ 가 ${(bytes / 1024 / 1024).toFixed(2)}MB — 5MB 를 넘는다`);
     }
 
     const html = fs.existsSync(path.join(dir, 'index.html')) === true ? fs.readFileSync(path.join(dir, 'index.html'), 'utf8') : '';

@@ -10,7 +10,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: merge-main
+  group: main-write
   cancel-in-progress: false
 
 jobs:
@@ -31,6 +31,14 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tools/check.mjs
       - run: node tools/smoke.mjs --changed origin/main
+
+      - name: team tests
+        run: |
+          for id in $(git diff --name-only origin/main...HEAD -- games/ | cut -d/ -f2 | sort -u); do
+            if ls "games/$id/team/tests/"*.test.mjs >/dev/null 2>&1; then
+              echo "== $id"; node --test "games/$id/team/tests/*.test.mjs"
+            fi
+          done
 
       - name: screenshots
         if: always()

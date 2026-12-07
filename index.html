@@ -23,16 +23,27 @@
   .play { background: var(--accent); color: #fff; }
   .notes { border: 1px solid var(--line); color: var(--ink); }
   .empty { color: var(--muted); padding: 32px 0; text-align: center; }
+  .top { display: flex; gap: 8px; flex-wrap: wrap; margin: -8px 0 24px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.promoted { background: #f5c542; color: #3a2a00; border-color: transparent; }
+  .badge.refining { background: var(--accent); color: #fff; border-color: transparent; }
+  .scores { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .scores b { color: var(--ink); }
 </style>
 </head>
 <body>
 <main>
   <h1>Daily Games</h1>
-  <p class="lead">매일 아침 Claude 가 평 좋은 게임을 조사해서, 그 재미의 구조로 새 웹 게임을 하나씩 만듭니다.</p>
+  <p class="lead">매일 아침 Claude 팀(리서치 · 기획 · 아트 · 밸런스 · 개발 · QA · 플레이테스터)이 평 좋은 게임을 조사해서, 그 재미의 구조로 새 웹 게임을 만듭니다.</p>
+  <div class="top">
+    <a class="btn play" href="https://github.com/Wanghyesung/daily-games/issues/new?template=idea.yml" target="_blank" rel="noopener">아이디어 · 그림 보내기</a>
+  </div>
   <div id="list"><p class="empty">불러오는 중…</p></div>
 </main>
 <script>
-  const REPO = 'https://github.com/Wanghyesung/daily-games/blob/main/';
+  const REPO = 'https://github.com/Wanghyesung/daily-games/';
+  const STATUS = { refining: '다듬는 중', promoted: '승격', archived: '보관' };
+  const SCORE = [['again', '다시'], ['clarity', '이해'], ['feel', '손맛'], ['depth', '깊이'], ['look', '보기']];
 
   function el(tag, props, children)
   {
@@ -51,14 +62,26 @@
       const a = el('a', { href: src.url, textContent: src.name, target: '_blank', rel: 'noopener' });
       return [i > 0 ? ', ' : '', a, ` (${src.score})`];
     }).flat();
+    const title = el('h2', { textContent: game.title }, []);
+    if ((game.version || 1) > 1)
+    {
+      title.append(el('span', { className: 'badge', textContent: `v${game.version}` }));
+    }
+    if (STATUS[game.status])
+    {
+      title.append(el('span', { className: `badge ${game.status}`, textContent: STATUS[game.status] }));
+    }
+    const scores = game.scores ? SCORE.map(([key, label]) => el('span', {}, [`${label} `, el('b', { textContent: game.scores[key] })])) : [];
     return el('article', { className: 'game' }, [
       el('div', { className: 'meta', textContent: `${game.date} · ${game.genre}` }),
-      el('h2', { textContent: game.title }),
+      title,
       el('p', { textContent: game.summary }),
+      el('div', { className: 'scores' }, scores),
       el('div', { className: 'refs' }, refs.length > 0 ? ['참고: ', ...refs] : []),
       el('div', { className: 'row' }, [
         el('a', { className: 'btn play', href: `games/${game.id}/`, textContent: '플레이' }),
-        el('a', { className: 'btn notes', href: `${REPO}games/${game.id}/NOTES.md`, textContent: '만든 과정', target: '_blank', rel: 'noopener' }),
+        el('a', { className: 'btn notes', href: `${REPO}issues?q=${encodeURIComponent(game.id)}`, textContent: '후기', target: '_blank', rel: 'noopener' }),
+        el('a', { className: 'btn notes', href: `${REPO}tree/main/games/${game.id}`, textContent: '만든 과정', target: '_blank', rel: 'noopener' }),
       ]),
     ]);
   }
@@ -68,7 +91,7 @@
     .then((games) =>
     {
       const list = document.getElementById('list');
-      list.replaceChildren(...(games.length > 0 ? games.map(card) : [el('p', { className: 'empty', textContent: '아직 게임이 없습니다. 내일 아침 9시에 첫 게임이 올라옵니다.' })]));
+      list.replaceChildren(...(games.length > 0 ? games.map(card) : [el('p', { className: 'empty', textContent: '아직 게임이 없습니다. 매일 아침 9시에 올라옵니다.' })]));
     })
     .catch(() =>
     {

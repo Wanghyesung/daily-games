@@ -1,0 +1,47 @@
+# 기능 : 혜성의 아이디어 · 후기 이슈가 바뀌면 inbox/ 로 옮겨 main 에 커밋 — 아침 클라우드 작업은 이 폴더만 읽는다
+#   공개 저장소라 누구나 이슈를 열 수 있다 → 저장소 주인이 일으킨 사건만 돌고, inbox.mjs 도 주인 글만 옮긴다
+name: inbox
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled]
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: main-write
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: node tools/inbox.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+
+      - name: commit inbox
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A inbox
+          if git diff --cached --quiet; then echo "inbox 그대로"; exit 0; fi
+          git commit -m "[Inbox] 아이디어 · 후기 동기화 (#${{ github.event.issue.number || 'manual' }})"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push origin main && exit 0; sleep 5; done
+          exit 1
