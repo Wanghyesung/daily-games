@@ -1,4 +1,4 @@
-// 기능 : 폰 알림(ntfy). Actions 가 부른다 — 주제 이름은 저장소 변수 NTFY_TOPIC (없으면 아무것도 안 한다)
+// 기능 : 폰 알림(ntfy). Actions 가 부른다 — 주제 이름은 저장소 비밀값 NTFY_TOPIC (없으면 아무것도 안 한다)
 //   node tools/notify.mjs new                  BEFORE(배포 전 main) 이후 games.json 에 새로 생긴 게임마다 알림
 //   node tools/notify.mjs fail "<글>" "<링크>"   검사 실패 알림
 //   env: NTFY_TOPIC, BEFORE, PAGE_URL(끝 / 포함)

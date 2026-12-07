@@ -54,7 +54,7 @@ jobs:
 
       - name: notify
         env:
-          NTFY_TOPIC: ${{ vars.NTFY_TOPIC }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           BEFORE: ${{ github.event.inputs.before || github.event.before }}
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: node tools/notify.mjs new

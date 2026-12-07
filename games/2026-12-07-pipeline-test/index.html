@@ -1,8 +1,0 @@
-<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>파이프라인 시험</title>
-<style>html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:#123}canvas{display:block}</style></head>
-<body><canvas id="c"></canvas><script>
-const c=document.getElementById('c'),x=c.getContext('2d');let s=0,d={x:100,y:100};
-function fit(){c.width=innerWidth;c.height=innerHeight;}fit();addEventListener('resize',fit);
-function draw(){x.fillStyle='#123';x.fillRect(0,0,c.width,c.height);x.fillStyle='#fc4';x.beginPath();x.arc(d.x,d.y,30,0,7);x.fill();x.fillStyle='#fff';x.font='24px sans-serif';x.fillText('시험용 — 점수 '+s,16,40);requestAnimationFrame(draw);}
-addEventListener('pointerdown',()=>{s++;d={x:Math.random()*c.width,y:Math.random()*c.height};});draw();
-</script></body></html>

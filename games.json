@@ -1,10 +1,1 @@
-[
-  {
-    "id": "2026-12-07-pipeline-test",
-    "title": "파이프라인 시험",
-    "date": "2026-12-07",
-    "genre": "시험",
-    "summary": "자동 배포 · 알림 시험용 — 곧 지웁니다",
-    "inspiredBy": [{ "name": "시험", "url": "https://github.com/Wanghyesung/daily-games", "score": "해당 없음" }]
-  }
-]
+[]

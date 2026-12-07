@@ -57,7 +57,7 @@ jobs:
       - name: notify failure
         if: failure()
         env:
-          NTFY_TOPIC: ${{ vars.NTFY_TOPIC }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           BRANCH: ${{ github.ref_name }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node tools/notify.mjs fail "$BRANCH 검사나 합치기에 실패했다. 스크린샷과 로그를 확인" "$RUN_URL"
