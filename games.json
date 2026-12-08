@@ -1,5 +1,29 @@
 [
   {
+    "id": "2026-12-08-ricochet-siege",
+    "title": "튕김 산성",
+    "date": "2026-12-08",
+    "genre": "튕김 구슬 성 지키기 액션",
+    "summary": "엄지로 겨눠 쏜 빛 구슬을 튕겨 내려오는 숫자 돌을 부수고, 구슬을 골라 합치며 거인 셋을 막아라",
+    "inspiredBy": [
+      {
+        "name": "BALL x PIT",
+        "url": "https://steampulse.org/game/2062430",
+        "score": "Steam 긍정 95% (26,601) · Metacritic 84 (비평가 40명)"
+      }
+    ],
+    "status": "new",
+    "version": 1,
+    "scores": {
+      "again": 3,
+      "clarity": 4,
+      "feel": 4,
+      "depth": 4,
+      "look": 4
+    },
+    "fromIdea": null
+  },
+  {
     "id": "2026-12-07-rising-halls",
     "title": "차오르는 회랑",
     "date": "2026-12-07",
