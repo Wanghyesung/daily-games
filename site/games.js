@@ -1,13 +1,13 @@
-// 기능 : 게임 페이지 — games.json 으로 쇼케이스(선택한 게임 · 바로 플레이 · 탭) · 오른쪽 목록 · 전체 격자를 그린다
+// 기능 : 게임 페이지 — games.json 으로 첫 화면 숫자 · 쇼케이스(선택한 게임 · 바로 플레이 · 탭) · 모든 게임 카드를 그린다
 //   주소 #<게임 id> 로 그 게임을 연다. QA 체크리스트는 games/<id>/QA.md 에서 읽는다
-import { el, frame, pad2, REPO, OWNER_REPO } from './common.js';
+import { el, frame, chev, REPO, OWNER_REPO } from './common.js';
 
 frame('games');
 
 const STATUS = {
-    new: ['QA 대기', '#2e5bff'],
+    new: ['QA 대기', '#3d5afe'],
     refining: ['고친 판 QA 대기', '#8b5cf6'],
-    promoted: ['승격', '#18a058'],
+    promoted: ['승격', '#16a34a'],
     archived: ['보관', '#7b8190'],
 };
 const FILTERS = ['all', 'new', 'refining', 'promoted', 'archived'];
@@ -47,14 +47,6 @@ function paintCover(node, g, big)
 }
 
 // ── 쇼케이스 ─────────────────────────────────────
-function fitBig()
-{
-    const node = $('s-big');
-    node.style.fontSize = '100px';
-    const ratio = node.clientWidth / Math.max(1, node.scrollWidth);
-    node.style.fontSize = `${Math.round(Math.min(150, Math.max(44, 100 * ratio * 0.97)))}px`;
-}
-
 function stopPlay()
 {
     const media = $('s-media');
@@ -226,17 +218,16 @@ function select(i, push)
     }
     current = (i + games.length) % games.length;
     const g = games[current];
-    const [label] = statusOf(g);
+    const [label, color] = statusOf(g);
     $('s-status').textContent = label;
+    $('s-status').style.setProperty('--c', color);
     $('s-title').textContent = g.title;
     $('s-genre').textContent = g.genre;
     const stat = statOf(g);
     $('s-stats').replaceChildren(
-        el('div', { class: 'stat' }, [el('b', { class: 'num', text: stat.value }), el('span', { text: stat.label })]),
-        el('div', { class: 'stat' }, [el('b', { class: 'num', text: `v${g.version ?? 1}` }), el('span', { text: '버전' })]),
+        el('div', null, [el('b', { text: stat.value }), el('span', { text: stat.label })]),
+        el('div', null, [el('b', { text: `v${g.version ?? 1}` }), el('span', { text: g.updated !== undefined ? `${dotDate(g.updated)} 고친 판` : '버전' })]),
     );
-    $('s-big').textContent = g.title;
-    fitBig();
     const media = g.media?.length > 0 ? g.media.map((m) => `games/${g.id}/${m}`) : [`games/${g.id}/cover.jpg`];
     showMedia(g, media[0]);
     $('s-thumbs').replaceChildren(...(media.length > 1 ? media.map((src, k) =>
@@ -254,51 +245,17 @@ function select(i, push)
     }) : []));
     $('s-newtab').href = `games/${g.id}/`;
     $('s-playlink').href = `games/${g.id}/`;
+    $('s-qa').href = qaLink(g);
     renderPanel();
 
-    for (const [k, b] of [...$('nums').children].map((li) => li.firstChild).entries())
-    {
-        b.setAttribute('aria-current', String(k === current));
-    }
-    const rows = $('rows');
-    for (const [k, r] of [...rows.children].entries())
-    {
-        r.setAttribute('aria-current', String(k === current));
-        if (k === current)
-        {
-            rows.scrollTo({ top: r.offsetTop - rows.offsetTop - 8, behavior: 'smooth' });
-        }
-    }
-    $('pos').textContent = `${pad2(current + 1)} / ${pad2(games.length)}`;
-    const dots = Math.min(games.length, 12);
-    $('dots').replaceChildren(...Array.from({ length: dots }, (_, k) => el('i', { class: k === Math.floor(current * dots / games.length) ? 'on' : null })));
+    $('pos').textContent = `${current + 1} / ${games.length}`;
     if (push === true)
     {
         history.replaceState(null, '', `#${g.id}`);
     }
 }
 
-function buildShowcase()
-{
-    $('nums').replaceChildren(...games.map((g, k) => el('li', null, el('button', { type: 'button', text: pad2(k + 1), 'aria-label': g.title, onclick: () => select(k, true) }))));
-    $('rows').replaceChildren(...games.map((g, k) =>
-    {
-        const th = el('div', { class: 'th' });
-        paintCover(th, g, false);
-        th.querySelector('.ph')?.remove();
-        const stat = statOf(g);
-        return el('button', { class: 'row', type: 'button', onclick: () => select(k, true) }, [
-            th,
-            el('div', null, [
-                el('div', { class: 'row-t', text: g.title }),
-                el('div', { class: 'row-g', text: `${statusOf(g)[0]} · ${g.genre}` }),
-                el('div', { class: 'row-s' }, [el('b', { class: 'num', text: stat.value }), el('span', { text: stat.label })]),
-            ]),
-        ]);
-    }));
-}
-
-// ── 전체 격자 ─────────────────────────────────────
+// ── 모든 게임 카드 ─────────────────────────────────────
 function renderGrid()
 {
     $('chips').replaceChildren(...FILTERS.map((key) =>
@@ -308,7 +265,7 @@ function renderGrid()
         {
             return null;
         }
-        return el('button', { class: 'chip', type: 'button', 'aria-pressed': String(filter === key), onclick: () => { filter = key; renderGrid(); } }, [key === 'all' ? '전체' : STATUS[key][0], el('b', { class: 'num', text: String(n) })]);
+        return el('button', { class: 'seg-btn', type: 'button', 'aria-pressed': String(filter === key), onclick: () => { filter = key; renderGrid(); } }, [key === 'all' ? '전체' : STATUS[key][0], el('b', { class: 'num', text: String(n) })]);
     }).filter(Boolean));
     const shown = games.filter((g) => filter === 'all' || (g.status ?? 'new') === filter);
     $('cards').replaceChildren(...(shown.length > 0 ? shown.map((g) =>
@@ -316,18 +273,20 @@ function renderGrid()
         const cv = el('div', { class: 'cv' });
         paintCover(cv, g, false);
         const [label, color] = statusOf(g);
-        cv.append(el('span', { class: 'st', text: label, style: `--c:${color}` }));
+        cv.append(
+            el('span', { class: 'st', text: label, style: `--c:${color}` }),
+            el('div', { class: 'ov' }, [el('h3', { text: g.title }), el('div', { class: 'g', text: g.genre })]),
+        );
         const stat = statOf(g);
+        const open = () => { select(games.indexOf(g), true); $('show').scrollIntoView({ behavior: 'smooth' }); };
+        cv.addEventListener('click', open);
+        cv.style.cursor = 'pointer';
         return el('article', { class: 'gcard' }, [
             cv,
             el('div', { class: 'bd' }, [
-                el('h3', { text: g.title }),
-                el('div', { class: 'g', text: g.genre }),
-                el('div', { class: 's' }, [el('b', { class: 'num', text: stat.value }), el('span', { text: stat.label })]),
-                el('div', { class: 'acts' }, [
-                    el('a', { class: 'btn btn-accent pill', href: `games/${g.id}/`, text: '플레이' }),
-                    el('button', { class: 'btn btn-ghost pill', type: 'button', text: '쇼룸에서 보기', onclick: () => { select(games.indexOf(g), true); $('show').scrollIntoView({ behavior: 'smooth' }); } }),
-                ]),
+                el('div', { class: 's' }, [el('b', { text: stat.value }), el('span', { text: stat.label })]),
+                el('button', { class: 'btn btn-line btn-sm', type: 'button', text: '자세히', onclick: open }),
+                el('a', { class: 'btn btn-accent btn-sm', href: `games/${g.id}/` }, ['플레이', chev()]),
             ]),
         ]);
     }) : [el('p', { class: 'empty', text: games.length === 0 ? '아직 게임이 없습니다. 기획을 보내면 다음 새벽에 올라옵니다.' : '이 상태의 게임이 없습니다.' })]));
@@ -348,13 +307,16 @@ function findReviews()
                     reviews.set(g.id, found.html_url);
                 }
             }
+            if (games.length > 0)
+            {
+                $('s-qa').href = qaLink(games[current]);
+            }
         })
         .catch(() => {});
 }
 
 $('prev').addEventListener('click', () => select(current - 1, true));
-$('lprev').addEventListener('click', () => select(current - 1, true));
-$('lnext').addEventListener('click', () => select(current + 1, true));
+$('next-game').addEventListener('click', () => select(current + 1, true));
 $('s-play').addEventListener('click', startPlay);
 $('s-stop').addEventListener('click', stopPlay);
 $('s-full').addEventListener('click', () =>
@@ -370,22 +332,23 @@ for (const btn of $('s-tabs').querySelectorAll('[role="tab"]'))
 {
     btn.addEventListener('click', () => { tab = btn.dataset.tab; renderPanel(); });
 }
-addEventListener('resize', () => { if (games.length > 0) { fitBig(); } });
-document.fonts?.ready.then(() => { if (games.length > 0) { fitBig(); } });
 
 fetch('games.json', { cache: 'no-store' })
     .then((res) => res.json())
     .then((list) =>
     {
         games = list;
+        const count = (keys) => String(games.filter((g) => keys.includes(g.status ?? 'new')).length);
         $('count').textContent = String(games.length);
+        $('st-all').textContent = String(games.length);
+        $('st-qa').textContent = count(['new', 'refining']);
+        $('st-pro').textContent = count(['promoted']);
         if (games.length === 0)
         {
             $('s-title').textContent = '아직 게임이 없습니다';
             renderGrid();
             return;
         }
-        buildShowcase();
         renderGrid();
         const id = decodeURIComponent(location.hash.slice(1));
         const k = games.findIndex((g) => g.id === id);

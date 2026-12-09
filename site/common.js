@@ -68,75 +68,61 @@ export function bytes(n)
     return `${Math.max(1, Math.round(n / 1024))}KB`;
 }
 
-const LOGO = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g class="sun"><path d="M6.5 17a5.5 5.5 0 0 1 11 0z" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v2.2"/><path d="M5.3 8.6l1.6 1.5"/><path d="M18.7 8.6l-1.6 1.5"/></g></g><path d="M3 18.5h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const LOGO = '<span class="mark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g class="sun"><path d="M6.5 17a5.5 5.5 0 0 1 11 0z" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v2.2"/><path d="M5.3 8.6l1.6 1.5"/><path d="M18.7 8.6l-1.6 1.5"/></g></g><path d="M3 18.5h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>';
+const NAME = '왕혜성 게임 스튜디오';
+const outside = (href) => href.startsWith('http') === true;
 
 function header(page)
 {
     const nav = [['games', '게임', 'index.html'], ['resources', '리소스', 'resources.html'], ['flow', '작업 흐름', 'index.html#flow'], ['qa', 'QA', LINKS.qa]];
-    return el('header', { class: 'site-head' }, [
-        el('a', { class: 'logo', href: 'index.html', html: `${LOGO}<span>왕혜성 게임 스튜디오</span>`, 'aria-label': '왕혜성 게임 스튜디오 처음으로' }),
+    return el('header', { class: 'site-head' }, el('div', { class: 'head-in' }, [
+        el('a', { class: 'logo', href: 'index.html', html: `${LOGO}<span>${NAME}</span>`, 'aria-label': `${NAME} 처음으로` }),
         el('nav', { class: 'nav', 'aria-label': '주 메뉴' }, nav.map(([key, label, href]) => el('a', {
             href,
             text: label,
             'aria-current': key === page ? 'page' : null,
-            target: href.startsWith('http') === true ? '_blank' : null,
-            rel: href.startsWith('http') === true ? 'noopener' : null,
+            target: outside(href) ? '_blank' : null,
+            rel: outside(href) ? 'noopener' : null,
         }))),
         el('div', { class: 'head-end' }, [
             el('a', { class: 'head-link', href: REPO, target: '_blank', rel: 'noopener', text: 'GitHub' }),
-            el('a', { class: 'head-cta', href: LINKS.brief, target: '_blank', rel: 'noopener' }, ['기획 보내기', chev()]),
+            el('a', { class: 'btn btn-accent btn-sm pill', href: LINKS.brief, target: '_blank', rel: 'noopener' }, ['기획 보내기', chev()]),
         ]),
-    ]);
+    ]));
 }
 
 function footer()
 {
     const col = (title, items) => el('div', null, [
         el('h4', { text: title }),
-        el('ul', null, items.map(([label, href]) => el('li', null, el('a', { href, text: label, target: href.startsWith('http') === true ? '_blank' : null, rel: 'noopener' })))),
+        el('ul', null, items.map(([label, href]) => el('li', null, el('a', { href, text: label, target: outside(href) ? '_blank' : null, rel: 'noopener' })))),
     ]);
     return el('footer', { class: 'site-foot' }, el('div', { class: 'wrap' }, [
         el('div', null, [
-            el('a', { class: 'logo', href: 'index.html', html: `${LOGO}<span>왕혜성 게임 스튜디오</span>` }),
+            el('a', { class: 'logo', href: 'index.html', html: `${LOGO}<span>${NAME}</span>` }),
             el('small', { text: '매일 새벽 5시 PC 게임 초안을 만들어 8시 전에 올립니다. 재미 · 손맛 · 승격은 혜성씨 QA 로 정합니다.' }),
         ]),
-        col('게임', [['전체 게임', 'index.html#all'], ['QA 목록', LINKS.qa], ['기획 보내기', LINKS.brief]]),
+        col('게임', [['모든 게임', 'index.html#all'], ['QA 목록', LINKS.qa], ['기획 보내기', LINKS.brief]]),
         col('리소스', [['리소스 라이브러리', 'resources.html'], ['내 리소스 넣기', 'resources.html#upload'], ['에셋 목록 (INDEX.md)', LINKS.index]]),
         col('저장소', [['GitHub', REPO], ['제작 규칙', LINKS.rules], ['QA 교훈', LINKS.lessons]]),
     ]));
 }
 
-// "왕혜성 게임 스튜디오 / 기획_" — 단어를 한 글자씩 쓰고 지운다
-export function typeLoop(node, words)
+// 다음 새벽 제작(한국 05:00)까지 남은 시간
+export function countdown(timeNode, dayNode)
 {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches === true)
-    {
-        node.textContent = words[0];
-        return;
-    }
-    let w = 0;
-    let i = 0;
-    let back = false;
     const tick = () =>
     {
-        const word = words[w];
-        i += back === true ? -1 : 1;
-        node.textContent = word.slice(0, i);
-        let wait = back === true ? 70 : 140;
-        if (back === false && i === word.length)
-        {
-            back = true;
-            wait = 1600;
-        }
-        else if (back === true && i === 0)
-        {
-            back = false;
-            w = (w + 1) % words.length;
-            wait = 400;
-        }
-        setTimeout(tick, wait);
+        const now = Date.now();
+        const kst = new Date(now + 9 * 3600 * 1000);
+        const next = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate() + (kst.getUTCHours() >= 5 ? 1 : 0), 5) - 9 * 3600 * 1000;
+        const left = Math.max(0, Math.floor((next - now) / 1000));
+        timeNode.textContent = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map(pad2).join(':');
+        const day = new Date(next + 9 * 3600 * 1000);
+        dayNode.textContent = `${day.getUTCMonth() + 1}월 ${day.getUTCDate()}일(${'일월화수목금토'[day.getUTCDay()]}) 05:00 시작 · 08:00 전 공개`;
     };
     tick();
+    setInterval(tick, 1000);
 }
 
 export function frame(page)
@@ -147,9 +133,9 @@ export function frame(page)
     {
         node.href = LINKS[node.dataset.link];
     }
-    const typed = document.querySelector('.crumb .typed');
-    if (typed !== null)
+    const time = document.getElementById('next');
+    if (time !== null)
     {
-        typeLoop(typed, typed.dataset.words.split(','));
+        countdown(time, document.getElementById('nextday'));
     }
 }

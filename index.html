@@ -5,119 +5,118 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>왕혜성 게임 스튜디오 — 매일 새벽 만드는 PC 게임</title>
 <meta name="description" content="매일 새벽 5시 만드는 3D PC 게임 초안. 브라우저에서 바로 해 보고 QA 로 판단합니다.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 17a5.5 5.5 0 0 1 11 0z' fill='%232e5bff'/%3E%3Cpath d='M3 18.5h18' stroke='%232e5bff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 17a5.5 5.5 0 0 1 11 0z' fill='%23ff9a5c'/%3E%3Cpath d='M3 18.5h18' stroke='%233d5afe' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="site/site.css">
 <link rel="stylesheet" href="site/games.css">
 </head>
 <body data-page="games">
 <main>
-  <section class="hero">
-    <div class="hero-main">
-      <div class="eyebrow">게임</div>
-      <h1>새벽마다 만든<br>게임 <span class="num" id="count">0</span>편.</h1>
-    </div>
-    <div class="hero-side">
-      <div class="crumb">왕혜성 게임 스튜디오<span class="slash">/</span><span class="typed" data-words="기획,제작,QA,승격"></span><span class="caret"></span></div>
-      <div class="arrows" aria-hidden="true"><i></i><i></i><i></i></div>
-      <p>혜성씨 기획이 있으면 그 기획을, 없으면 평 좋은 Steam PC 게임을 조사해 매일 새벽 5시 3D 초안을 만듭니다. 브라우저에서 바로 해 보고 QA 로 판단하세요.</p>
-      <div class="acts">
-        <a class="btn btn-outline" data-link="brief" target="_blank" rel="noopener">기획 보내기 <i class="chev"></i></a>
-        <a class="btn btn-line" href="resources.html">리소스 <i class="chev"></i></a>
+  <section class="dawn">
+    <div class="dawn-in">
+      <div>
+        <span class="kicker"><i class="live"></i>매일 새벽 5시 제작 · 8시 전 공개</span>
+        <h1>새벽마다 한 판,<br>지금까지 <span class="num" id="count">0</span>편.</h1>
+        <p>혜성씨 기획이 있으면 그 기획을, 없으면 평 좋은 Steam PC 게임을 조사해 3D 초안을 만듭니다. 브라우저에서 바로 해 보고 QA 로 판단하세요.</p>
+        <div class="acts">
+          <a class="btn btn-sun pill" data-link="brief" target="_blank" rel="noopener">기획 보내기 <i class="chev"></i></a>
+          <a class="btn btn-glass pill" href="#show">지금 해 보기</a>
+        </div>
       </div>
+      <aside class="dawn-card" aria-label="다음 새벽 제작">
+        <div class="dc-label">다음 새벽 제작까지</div>
+        <div class="dc-time num" id="next">--:--:--</div>
+        <div class="dc-sub" id="nextday"></div>
+        <div class="dc-stats">
+          <div><b id="st-all">0</b><span>게임</span></div>
+          <div><b id="st-qa">0</b><span>QA 대기</span></div>
+          <div><b id="st-pro">0</b><span>승격</span></div>
+        </div>
+      </aside>
+    </div>
+    <div class="sun" aria-hidden="true"></div>
+  </section>
+
+  <section class="sec" id="show">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><span class="kicker dark">지금 해 볼 게임</span><h2>쇼케이스</h2></div>
+        <div class="pager">
+          <button type="button" id="prev" aria-label="이전 게임"><i class="chev"></i></button>
+          <span class="num" id="pos">0 / 0</span>
+          <button type="button" id="next-game" aria-label="다음 게임"><i class="chev"></i></button>
+        </div>
+      </div>
+      <article class="feature">
+        <div class="f-media">
+          <div class="media" id="s-media">
+            <button class="media-play" type="button" id="s-play"><span class="tri"></span><span>여기서 플레이</span></button>
+            <div class="media-bar">
+              <span class="lbl">키보드와 마우스 · 브라우저에서 바로</span><span class="grow"></span>
+              <a id="s-newtab" target="_blank" rel="noopener">새 창</a>
+              <button type="button" id="s-full">전체 화면</button>
+              <button type="button" id="s-stop" hidden>닫기</button>
+            </div>
+          </div>
+          <div class="thumbs" id="s-thumbs"></div>
+        </div>
+        <div class="f-info">
+          <span class="status" id="s-status"></span>
+          <h3 class="f-title" id="s-title">불러오는 중…</h3>
+          <div class="f-genre" id="s-genre"></div>
+          <div class="f-stats" id="s-stats"></div>
+          <div class="f-acts">
+            <a class="btn btn-accent" id="s-playlink">플레이 <i class="chev"></i></a>
+            <a class="btn btn-line" id="s-qa" target="_blank" rel="noopener">QA 하기</a>
+          </div>
+          <div class="seg" role="tablist" id="s-tabs">
+            <button class="seg-btn" role="tab" type="button" aria-selected="true" data-tab="about">개요</button>
+            <button class="seg-btn" role="tab" type="button" aria-selected="false" data-tab="refs">참고한 재미</button>
+            <button class="seg-btn" role="tab" type="button" aria-selected="false" data-tab="qa">QA 체크리스트</button>
+          </div>
+          <div class="panel" id="s-panel" role="tabpanel"></div>
+        </div>
+      </article>
     </div>
   </section>
 
-  <section class="sec-paper">
+  <section class="sec sec-tint" id="all">
     <div class="wrap">
-      <div class="show" id="show">
-        <article class="show-card" aria-label="선택한 게임">
-          <aside class="rail">
-            <button class="rail-prev" type="button" id="prev" aria-label="이전 게임"><i class="chev"></i></button>
-            <span class="rail-label">GAMES</span>
-            <ol class="rail-nums" id="nums"></ol>
-          </aside>
-          <div class="show-main">
-            <div class="show-top">
-              <div>
-                <div class="status" id="s-status"></div>
-                <h2 class="show-title" id="s-title">불러오는 중…</h2>
-                <div class="show-genre" id="s-genre"></div>
-              </div>
-              <div class="stats" id="s-stats"></div>
-            </div>
-            <div class="stage">
-              <div class="bigword" id="s-big" aria-hidden="true"></div>
-              <div class="media" id="s-media">
-                <button class="media-play" type="button" id="s-play"><span class="tri"></span><span>여기서 플레이</span></button>
-                <div class="media-bar">
-                  <span class="dot"></span><span class="lbl">브라우저에서 바로 플레이 · 키보드와 마우스</span><span class="grow"></span>
-                  <a id="s-newtab" target="_blank" rel="noopener">새 창</a>
-                  <button type="button" id="s-full">전체 화면</button>
-                  <button type="button" id="s-stop" hidden>닫기</button>
-                </div>
-              </div>
-              <div class="thumbs" id="s-thumbs"></div>
-            </div>
-            <div class="tabs" role="tablist" id="s-tabs">
-              <button role="tab" type="button" aria-selected="true" data-tab="about">개요</button>
-              <button role="tab" type="button" aria-selected="false" data-tab="refs">참고한 재미</button>
-              <button role="tab" type="button" aria-selected="false" data-tab="qa">QA 체크리스트</button>
-              <span class="grow"></span>
-              <a class="btn btn-accent btn-sm pill" id="s-playlink">플레이</a>
-            </div>
-            <div class="panel" id="s-panel" role="tabpanel"></div>
-          </div>
-        </article>
-        <aside class="show-list" aria-label="게임 목록">
-          <div class="list-head"><span style="color:#fff">전체 게임</span><span>웹에서 바로 플레이</span></div>
-          <div class="list-rows" id="rows"></div>
-          <div class="list-foot">
-            <button type="button" class="l" id="lprev" aria-label="이전"><i class="chev"></i></button>
-            <button type="button" id="lnext" aria-label="다음"><i class="chev"></i></button>
-            <span class="dots" id="dots"></span>
-            <span class="num" id="pos">00 / 00</span>
-          </div>
-        </aside>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec-dark" id="all">
-    <div class="wrap">
-      <div class="sec-title">
-        <div><h2>전체 게임 둘러보기</h2><p>QA 대기 게임부터 해 보고 댓글로 <b>버그:</b> · <b>다듬기:</b> · <b>승격</b> · <b>버림</b> 을 남기세요.</p></div>
-        <nav class="chips" id="chips" aria-label="상태"></nav>
+      <div class="sec-head">
+        <div><span class="kicker dark">전체</span><h2>모든 게임</h2><p>QA 대기부터 해 보고 댓글로 <b>버그:</b> · <b>다듬기:</b> · <b>승격</b> · <b>버림</b> 을 남기세요.</p></div>
+        <nav class="seg" id="chips" aria-label="상태"></nav>
       </div>
       <div class="cards" id="cards"></div>
     </div>
   </section>
 
-  <section class="sec-white" id="flow">
+  <section class="sec" id="flow">
     <div class="wrap">
-      <div class="sec-title"><div><div class="eyebrow">작업 흐름</div><h2 style="margin-top:14px">기획에서 승격까지, 하루 한 판.</h2></div></div>
-      <div class="flow">
-        <div class="flow-card"><div class="n">01</div><h3>기획</h3><p>재밌게 한 게임과 합칠 재미를 기획 이슈로 보내면 제작 날짜가 댓글로 달립니다. 기획이 없으면 Steam 인기작을 조사해 만듭니다.</p></div>
-        <div class="flow-card"><div class="n">02</div><h3>새벽 제작</h3><p>05:00 기획서 · 데이터 · 3D 초안을 만들고 QA 체크리스트와 예상 버그를 넘깁니다. 8시 전에 이 쇼룸에 올라옵니다.</p></div>
-        <div class="flow-card"><div class="n">03</div><h3>혜성씨 QA</h3><p>해 보고 체크하고 <b>버그:</b> · <b>다듬기:</b> 로 부르면 고친 판이 올라옵니다. 부르지 않은 게임은 그대로 둡니다.</p></div>
-        <div class="flow-card"><div class="n">04</div><h3>승격</h3><p><b>승격</b> 하면 GameStudio 가 Unity 로 본제작합니다. 숫자 데이터는 그때 스프레드시트로 옮깁니다.</p></div>
-      </div>
+      <div class="sec-head"><div><span class="kicker dark">작업 흐름</span><h2>기획에서 승격까지, 하루 한 판.</h2></div></div>
+      <ol class="timeline">
+        <li><span class="t-dot">1</span><span class="t-time">언제든</span><h3>기획</h3><p>재밌게 한 게임과 합칠 재미를 기획 이슈로 보내면 제작 날짜가 댓글로 달립니다. 기획이 없으면 Steam 인기작을 조사합니다.</p></li>
+        <li><span class="t-dot">2</span><span class="t-time">05:00</span><h3>새벽 제작</h3><p>기획서 · 데이터 · 3D 초안을 만들고 QA 체크리스트와 예상 버그를 넘깁니다.</p></li>
+        <li><span class="t-dot">3</span><span class="t-time">08:00 전</span><h3>혜성씨 QA</h3><p>해 보고 체크하고 <b>버그:</b> · <b>다듬기:</b> 로 부르면 고친 판이 올라옵니다. 부르지 않은 게임은 그대로 둡니다.</p></li>
+        <li><span class="t-dot">4</span><span class="t-time">승격 댓글</span><h3>본제작</h3><p><b>승격</b> 하면 GameStudio 가 Unity 로 만듭니다. 숫자 데이터는 그때 스프레드시트로 옮깁니다.</p></li>
+      </ol>
     </div>
   </section>
 
-  <section class="cta">
+  <section class="sec" style="padding-top:0">
     <div class="wrap">
-      <div>
-        <div class="eyebrow">기획을 받고 있습니다</div>
-        <h2>다음 게임을<br>기획하세요.</h2>
-        <p>재밌게 한 게임과 그 재미를 어떻게 합칠지 보내면, 다음 새벽 그 기획으로 만듭니다.</p>
-      </div>
-      <div class="acts">
-        <a class="btn btn-accent" data-link="brief" target="_blank" rel="noopener">기획 보내기 <i class="chev"></i></a>
-        <a class="btn btn-ghost" href="resources.html#upload">리소스 넣기 <i class="chev"></i></a>
+      <div class="cta-card">
+        <div>
+          <span class="kicker"><i class="live"></i>기획을 받고 있습니다</span>
+          <h2>다음 게임은<br>혜성씨 기획으로.</h2>
+          <p>재밌게 한 게임과 그 재미를 어떻게 합칠지 보내면, 다음 새벽 그 기획으로 만듭니다.</p>
+        </div>
+        <div class="acts">
+          <a class="btn btn-sun pill" data-link="brief" target="_blank" rel="noopener">기획 보내기 <i class="chev"></i></a>
+          <a class="btn btn-glass pill" href="resources.html#upload">리소스 넣기</a>
+        </div>
       </div>
     </div>
   </section>

@@ -367,7 +367,7 @@ $('copy').addEventListener('click', async () =>
     }
 });
 
-// ── 종류 · 묶음 · 막대 ────────────────────────────────
+// ── 종류 · 묶음 · 첫 화면 타일 ────────────────────────────────
 function renderKinds()
 {
     $('kinds').replaceChildren(...KINDS.map(([k, label, test]) =>
@@ -377,22 +377,18 @@ function renderKinds()
         {
             return null;
         }
-        return el('button', { class: 'chip', type: 'button', 'aria-pressed': String(kind === k), onclick: () => { kind = k; renderKinds(); filterItems(); } }, [label, el('b', { class: 'num', text: fmt(n) })]);
+        return el('button', { class: 'seg-btn', type: 'button', 'aria-pressed': String(kind === k), onclick: () => { kind = k; renderKinds(); filterItems(); } }, [label, el('b', { class: 'num', text: fmt(n) })]);
     }).filter(Boolean));
 }
 
 function renderBars()
 {
     const rows = KINDS.slice(1).map(([k, label, test]) => [k, label, items.filter(test).length]).filter(([k, , n]) => k !== 'user' || n > 0);
-    const max = Math.max(...rows.map(([, , n]) => n), 1);
-    $('bars').replaceChildren(...rows.map(([k, label, n]) =>
-    {
-        const fill = el('div', { class: 'fill', style: 'width:0' });
-        requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = `${Math.max(1.5, (n / max) * 100)}%`; }));
-        return el('button', { class: 'bar-row', type: 'button', onclick: () => { kind = k; renderKinds(); filterItems(); $('library').scrollIntoView({ behavior: 'smooth' }); } }, [
-            el('span', { text: label }), el('span', { class: 'track' }, fill), el('b', { class: 'num', text: fmt(n) }),
-        ]);
-    }));
+    $('bars').replaceChildren(...rows.map(([k, label, n]) => el('button', {
+        class: k === 'user' ? 'tile sunny' : 'tile',
+        type: 'button',
+        onclick: () => { kind = k; renderKinds(); filterItems(); $('library').scrollIntoView({ behavior: 'smooth' }); },
+    }, [el('b', { text: fmt(n) }), el('span', { text: label })])));
 }
 
 function renderMine()
