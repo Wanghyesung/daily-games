@@ -1,0 +1,50 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; color: #eef2f6; font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; user-select: none; }
+#view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+.hidden { display: none !important; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+.panel { position: absolute; top: 2.2vh; padding: 1.2vh 1.4vw; background: rgba(10, 14, 20, 0.62); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 6px; min-width: 14vw; }
+.panel.left { left: 1.6vw; }
+.panel.right { right: 1.6vw; text-align: right; }
+.label { font-size: 1.5vh; letter-spacing: 0.08em; opacity: 0.75; }
+.small { font-size: 1.4vh; opacity: 0.7; margin-top: 0.6vh; }
+.big { font-size: 4vh; font-weight: 800; }
+.meter { margin-top: 0.6vh; height: 1.4vh; background: rgba(255, 255, 255, 0.12); border-radius: 3px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #e5484d, #ff8a65); transition: width 0.15s; }
+#help { position: absolute; bottom: 2vh; left: 50%; transform: translateX(-50%); font-size: 1.5vh; padding: 0.6vh 1.2vw; background: rgba(10, 14, 20, 0.55); border-radius: 4px; opacity: 0.85; white-space: nowrap; }
+.float { position: fixed; pointer-events: none; font-weight: 800; font-size: 2.2vh; color: #ffe08a; text-shadow: 0 2px 0 #000a; transform: translate(-50%, -50%); transition: transform 0.6s ease-out, opacity 0.6s ease-out; }
+
+.screen { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(8, 10, 16, 0.55), rgba(4, 6, 10, 0.9)); }
+.card { text-align: center; padding: 4vh 4vw; }
+.card h1 { font-size: 8vh; font-weight: 900; letter-spacing: 0.02em; text-shadow: 0 0.6vh 0 rgba(0, 0, 0, 0.4); }
+.card p { font-size: 2vh; margin: 1.4vh 0 3vh; opacity: 0.85; }
+button { pointer-events: auto; font: inherit; font-size: 2.2vh; font-weight: 700; padding: 1.4vh 3vw; color: #10141a; background: #ffd166; border: 0; border-radius: 4px; cursor: pointer; }
+button:hover, button:focus { background: #ffe08a; outline: 2px solid #fff; }
+kbd { font-size: 1.4vh; padding: 0.2vh 0.5vw; border: 1px solid #10141a55; border-radius: 3px; margin-left: 0.6vw; }
+
+/* 잿불 묘지기 */
+#hpbox.shake { animation: shake 0.3s; }
+@keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+#bossbar { position: absolute; top: 2.2vh; left: 50%; transform: translateX(-50%); width: 36vw; text-align: center; }
+.meter.boss { height: 1.8vh; }
+.meter.boss i { background: linear-gradient(90deg, #8a1c3c, #ff3355); }
+#skillbar { position: absolute; bottom: 6.5vh; left: 50%; transform: translateX(-50%); width: 22vw; text-align: center; padding: 0.8vh 1vw; background: rgba(10, 14, 20, 0.55); border-radius: 6px; }
+.meter.fire i { background: linear-gradient(90deg, #ff7a2a, #ffd166); transition: none; }
+#owned { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ffd27a; opacity: 0.9; }
+#banner { position: absolute; top: 24vh; left: 0; right: 0; text-align: center; opacity: 0; text-shadow: 0 0.4vh 0 #000a; }
+#banner.show { animation: banner 1.8s ease-out; }
+#bannerbig { font-size: 6vh; font-weight: 900; color: #ffd27a; }
+#bannersmall { font-size: 2.2vh; opacity: 0.85; }
+@keyframes banner { 0% { opacity: 0; transform: scale(1.2); } 15% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+#fade { position: fixed; inset: 0; background: #05070b; opacity: 0; pointer-events: none; transition: opacity 0.45s; }
+#fade.on { opacity: 1; }
+#choose { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4vh; background: rgba(5, 7, 12, 0.6); }
+#choose h2 { font-size: 4.4vh; color: #ffd27a; text-shadow: 0 0.4vh 0 #000a; }
+#cards { display: flex; gap: 2vw; }
+.ember { width: 17vw; min-height: 26vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vh; padding: 2vh 1vw; background: linear-gradient(180deg, #3a2a20, #1c1612); color: #f4e6d0; border: 2px solid #6b4a2a; border-radius: 8px; }
+.ember b { font-size: 2.8vh; color: #ffb347; }
+.ember .desc { font-size: 1.9vh; line-height: 1.4; }
+.ember .lv { font-size: 1.5vh; opacity: 0.7; }
+.ember .key { font-size: 1.6vh; padding: 0.2vh 0.7vw; border: 1px solid #ffd27a88; border-radius: 3px; color: #ffd27a; }
+.ember.on, .ember:hover, .ember:focus { background: linear-gradient(180deg, #5a3a1c, #2a1c12); border-color: #ffd166; outline: none; transform: translateY(-0.8vh); }

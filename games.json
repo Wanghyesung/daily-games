@@ -1,5 +1,26 @@
 [
   {
+    "id": "2026-12-10-ember-warden",
+    "title": "잿불 묘지기",
+    "date": "2026-12-10",
+    "genre": "쿼터뷰 방 클리어 액션 로그라이트",
+    "summary": "빨간 예고를 보고 대시로 빠지고 3타로 몰아쳐라 — 마당마다 잿불 하나를 골라 쌓아 흡혈 군주를 쓰러뜨린다",
+    "inspiredBy": [
+      {
+        "name": "Hades II",
+        "url": "https://store.steampowered.com/app/1145350/Hades_II/",
+        "score": "Steam 긍정 96% (영어 리뷰 67,013)"
+      }
+    ],
+    "fromBrief": null,
+    "stat": {
+      "value": "7",
+      "label": "마당"
+    },
+    "status": "new",
+    "version": 1
+  },
+  {
     "id": "2026-12-09-dusk-glider",
     "title": "해넘이 모래별",
     "date": "2026-12-09",
@@ -12,7 +33,7 @@
         "score": "App Store 4.8 (평가 15K)"
       }
     ],
-    "status": "new",
+    "status": "archived",
     "version": 1,
     "scores": {
       "again": 4,
@@ -21,7 +42,8 @@
       "depth": 4,
       "look": 4
     },
-    "fromIdea": null
+    "fromIdea": null,
+    "feedbackSeen": "2026-12-09T07:31:27Z"
   },
   {
     "id": "2026-12-08-ricochet-siege",

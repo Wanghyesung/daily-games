@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>잿불 묘지기</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "../../lib/three/three.module.js", "three/addons/": "../../lib/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="panel left" id="hpbox">
+    <div class="label">체력</div>
+    <div class="meter"><i id="hp"></i></div>
+    <div class="label small" id="wave">마당 1/7</div>
+    <div class="label small" id="dash">대시 ■</div>
+  </div>
+  <div id="bossbar" class="hidden"><div class="label" id="bossname">흡혈 군주</div><div class="meter boss"><i id="bosshp"></i></div></div>
+  <div id="skillbar"><div class="label">불덩이 <span class="small">오른쪽 클릭</span></div><div class="meter fire"><i id="bolt"></i></div><div class="small" id="owned"></div></div>
+  <div id="banner"><div id="bannerbig"></div><div id="bannersmall"></div></div>
+  <div class="panel right"><div class="label">점수</div><div id="score" class="big">0</div></div>
+  <div id="help">WASD 이동 · 마우스 조준 · 왼쪽 클릭 베기 · 오른쪽 클릭 불덩이 · Space 대시 · Esc 일시정지 · M 소리</div>
+</div>
+
+<div id="fade"></div>
+<div id="choose" class="hidden"><h2>잿불 하나를 고른다</h2><div id="cards"></div><p class="small">1 · 2 · 3 또는 클릭 · A/D 로 옮기고 Enter</p></div>
+
+<div id="screen" class="screen">
+  <div class="card">
+    <h1 id="title">잿불 묘지기</h1>
+    <p id="sub">한 줄 소개</p>
+    <button id="go" type="button">시작 <kbd>Enter</kbd></button>
+    <p id="best" class="small"></p>
+  </div>
+</div>
+
+<div id="loading" class="screen"><div class="card"><p>불러오는 중 <span id="pct">0</span>%</p></div></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
