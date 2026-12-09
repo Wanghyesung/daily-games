@@ -1,5 +1,29 @@
 [
   {
+    "id": "2026-12-09-dusk-glider",
+    "title": "해넘이 모래별",
+    "date": "2026-12-09",
+    "genre": "언덕 활공 원버튼 러너",
+    "summary": "누르면 무거워지고 떼면 떠오른다 — 착지점 두 점을 금빛 내리막에 옮겨 앉으며 해가 지기 전에 돌탑을 넘어라",
+    "inspiredBy": [
+      {
+        "name": "Tiny Wings",
+        "url": "https://apps.apple.com/us/app/tiny-wings/id417817520",
+        "score": "App Store 4.8 (평가 15K)"
+      }
+    ],
+    "status": "new",
+    "version": 1,
+    "scores": {
+      "again": 4,
+      "clarity": 4,
+      "feel": 4,
+      "depth": 4,
+      "look": 4
+    },
+    "fromIdea": null
+  },
+  {
     "id": "2026-12-08-ricochet-siege",
     "title": "튕김 산성",
     "date": "2026-12-08",
@@ -12,7 +36,7 @@
         "score": "Steam 긍정 95% (26,601) · Metacritic 84 (비평가 40명)"
       }
     ],
-    "status": "new",
+    "status": "archived",
     "version": 1,
     "scores": {
       "again": 3,
@@ -36,7 +60,7 @@
         "score": "Metacritic 92 (비평가 57명)"
       }
     ],
-    "status": "new",
+    "status": "archived",
     "version": 1
   }
 ]
