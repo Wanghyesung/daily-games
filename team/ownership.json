@@ -1,7 +1,0 @@
-{
-  "_설명": "서브에이전트 → Write/Edit 할 수 있는 경로. 저장소 기준 glob: * 는 / 를 넘지 않고 ** 는 넘는다. .claude/hooks/ownership.mjs 가 읽는다. 제작(메인 세션)은 제한 없음",
-  "common": ["games/*/team/scratch/**"],
-  "agents": {
-    "playtester": ["games/*/team/playtest.md", "games/*/team/playtest.json"]
-  }
-}

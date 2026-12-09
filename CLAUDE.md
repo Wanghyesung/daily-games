@@ -35,7 +35,7 @@
 | 너 (제작) | `team/spec.md` · `index.html` · `style.css` · `data.js` · `src/**` · `NOTES.md` · `games.json` · `LESSONS.md` |
 | 비평 `playtester` | `team/playtest.md`(라운드별 재미 카드 · 가장 큰 문제 3개) · `team/playtest.json`(마지막 점수) |
 
-- 비평은 자기 두 파일만 쓸 수 있다(훅 `.claude/hooks/ownership.mjs`, 소유표 `team/ownership.json`). 코드를 읽지 않고 고치지 않는다.
+- 비평은 자기 두 파일만 쓴다. 코드를 읽지 않고 고치지 않는다.
 
 ## 아침 순서
 
