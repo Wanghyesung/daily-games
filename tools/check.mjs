@@ -9,6 +9,8 @@ const GAMES_DIR = path.join(ROOT, 'games');
 const MAX_BYTES = 5 * 1024 * 1024;
 const TEAM_SINCE = '2026-12-08';   // 이날부터 만든 게임은 팀 파일이 있어야 한다
 const TEAM_FILES = ['plan.md', 'research.md', 'design.md', 'style.md', 'balance.md', 'qa.md', 'playtest.md', 'playtest.json', 'tickets.md'];
+const RULES_SINCE = '2026-12-10';  // 이날부터 만든 게임은 판정 규칙(team/sim/judge.mjs)이 있고 팀 문서가 줄 수 상한 안이어야 한다
+const DOC_CAPS = { 'research.md': 30, 'design.md': 120, 'style.md': 60, 'balance.md': 40, 'qa.md': 30 };   // 각 에이전트 파일의 상한
 const STATUSES = ['new', 'refining', 'promoted', 'archived'];
 const SCORE_KEYS = ['again', 'clarity', 'feel', 'depth', 'look'];
 const ID_RE = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -105,6 +107,11 @@ function checkEntry(game, index, seen)
                 }
             }
         });
+        const steam = /^https:\/\/store\.steampowered\.com\/app\/\d+/;
+        if ((game.date ?? '') >= RULES_SINCE && game.inspiredBy.some((src) => steam.test(src.url ?? '')) === false)
+        {
+            fail(`${where}: inspiredBy 에 Steam 상점 페이지(store.steampowered.com/app/…)가 없다 — 참고 게임은 Steam 의 PC 게임이다`);
+        }
     }
 
     if (game.status !== undefined && STATUSES.includes(game.status) === false)
@@ -154,6 +161,26 @@ function checkEntry(game, index, seen)
                 fail(`games/${game.id}/team/${need} 가 없다 — 팀 순서(CLAUDE.md)를 건너뛰었다`);
             }
         }
+        if ((game.date ?? '') >= RULES_SINCE)
+        {
+            if (fs.existsSync(path.join(dir, 'team', 'sim', 'judge.mjs')) === false)
+            {
+                fail(`games/${game.id}/team/sim/judge.mjs 가 없다 — 밸런스팀의 판정 규칙(CLAUDE.md 4-4)`);
+            }
+            for (const [doc, cap] of Object.entries(DOC_CAPS))
+            {
+                const file = path.join(dir, 'team', doc);
+                if (fs.existsSync(file) === false)
+                {
+                    continue;
+                }
+                const lines = fs.readFileSync(file, 'utf8').trimEnd().split('\n').length;
+                if (lines > cap)
+                {
+                    fail(`games/${game.id}/team/${doc} 가 ${lines}줄이다 — ${cap}줄 이하로 줄인다(다음 팀이 매번 다 읽는다)`);
+                }
+            }
+        }
         for (const need of ['data.js', 'src/core'])
         {
             if (fs.existsSync(path.join(dir, need)) === false)
@@ -192,12 +219,6 @@ function checkEntry(game, index, seen)
     if (bytes > MAX_BYTES)
     {
         fail(`games/${game.id}/ 가 ${(bytes / 1024 / 1024).toFixed(2)}MB — 5MB 를 넘는다`);
-    }
-
-    const html = fs.existsSync(path.join(dir, 'index.html')) === true ? fs.readFileSync(path.join(dir, 'index.html'), 'utf8') : '';
-    if (html !== '' && /<meta[^>]+name=["']viewport["']/i.test(html) === false)
-    {
-        fail(`games/${game.id}/index.html: <meta name="viewport"> 가 없다 (폰에서 작게 보인다)`);
     }
 }
 

@@ -34,7 +34,7 @@
 <body>
 <main>
   <h1>Daily Games</h1>
-  <p class="lead">매일 아침 Claude 팀(리서치 · 기획 · 아트 · 밸런스 · 개발 · QA · 플레이테스터)이 평 좋은 게임을 조사해서, 그 재미의 구조로 새 웹 게임을 만듭니다.</p>
+  <p class="lead">매일 새벽 Claude 팀(기획 · 아트 · 밸런스 · 개발 · QA · 플레이테스터)이 평 좋은 PC(Steam) 게임을 조사해서, 그 재미의 구조로 새 PC 게임 초안을 만듭니다.</p>
   <div class="top">
     <a class="btn play" href="https://github.com/Wanghyesung/daily-games/issues/new?template=idea.yml" target="_blank" rel="noopener">아이디어 · 그림 보내기</a>
   </div>
@@ -72,6 +72,9 @@
       title.append(el('span', { className: `badge ${game.status}`, textContent: STATUS[game.status] }));
     }
     const scores = game.scores ? SCORE.map(([key, label]) => el('span', {}, [`${label} `, el('b', { textContent: game.scores[key] })])) : [];
+    // 처음에는 검색 목록 — linkReviews 가 그 게임의 후기 이슈를 찾으면 이슈로 바로 바꾼다
+    const review = el('a', { className: 'btn notes', href: `${REPO}issues?q=${encodeURIComponent(game.id)}`, textContent: '후기', target: '_blank', rel: 'noopener' });
+    review.setAttribute('data-review', game.id);
     return el('article', { className: 'game' }, [
       el('div', { className: 'meta', textContent: `${game.date} · ${game.genre}` }),
       title,
@@ -80,10 +83,30 @@
       el('div', { className: 'refs' }, refs.length > 0 ? ['참고: ', ...refs] : []),
       el('div', { className: 'row' }, [
         el('a', { className: 'btn play', href: `games/${game.id}/`, textContent: '플레이' }),
-        el('a', { className: 'btn notes', href: `${REPO}issues?q=${encodeURIComponent(game.id)}`, textContent: '후기', target: '_blank', rel: 'noopener' }),
+        review,
         el('a', { className: 'btn notes', href: `${REPO}tree/main/games/${game.id}`, textContent: '만든 과정', target: '_blank', rel: 'noopener' }),
       ]),
     ]);
+  }
+
+  // 후기 이슈는 배포 뒤에 생겨서 games.json 은 번호를 모른다 — 공개 API 로 찾아 버튼을 이슈로 바로 잇는다.
+  // 실패하면(한도 · 오프라인) 검색 목록 링크가 그대로 남는다
+  function linkReviews()
+  {
+    fetch(`https://api.github.com/repos/Wanghyesung/daily-games/issues?labels=${encodeURIComponent('후기')}&state=all&per_page=100`)
+      .then((res) => (res.ok === true ? res.json() : []))
+      .then((issues) =>
+      {
+        for (const link of document.querySelectorAll('a[data-review]'))
+        {
+          const found = issues.find((issue) => issue.title.includes(link.getAttribute('data-review')) === true);
+          if (found !== undefined)
+          {
+            link.href = found.html_url;
+          }
+        }
+      })
+      .catch(() => {});
   }
 
   fetch('games.json', { cache: 'no-store' })
@@ -91,7 +114,11 @@
     .then((games) =>
     {
       const list = document.getElementById('list');
-      list.replaceChildren(...(games.length > 0 ? games.map(card) : [el('p', { className: 'empty', textContent: '아직 게임이 없습니다. 매일 아침 9시에 올라옵니다.' })]));
+      list.replaceChildren(...(games.length > 0 ? games.map(card) : [el('p', { className: 'empty', textContent: '아직 게임이 없습니다. 매일 아침 8시 전에 올라옵니다.' })]));
+      if (games.length > 0)
+      {
+        linkReviews();
+      }
     })
     .catch(() =>
     {

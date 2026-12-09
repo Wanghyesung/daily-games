@@ -1,6 +1,6 @@
-// 기능 : 자동 플레이 녹화 — 게임을 N초 동안 막 눌러 보며 몇 초마다 스크린샷과 window.__game.state() 를 남긴다
-//   node tools/play.mjs <id> [--seconds 60] [--view phone|pc] [--every 5] [--seed 1]
-//   결과: artifacts/play/<id>/<view>/NN-<초>s.png · timeline.json · 끝에 요약
+// 기능 : 자동 플레이 녹화 — 게임을 N초 동안 키보드 · 마우스로 막 눌러 보며 몇 초마다 스크린샷과 window.__game.state() 를 남긴다
+//   node tools/play.mjs <id> [--seconds 60] [--every 5] [--seed 1]
+//   결과: artifacts/play/<id>/pc/NN-<초>s.png · timeline.json · 끝에 요약
 //   QA 는 멈춤 · 에러를, 플레이테스터는 재미 · 흐름을 이걸로 본다
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +8,7 @@ import { ROOT, VIEWS, serve, launchBrowser, screenColors, watchProblems, gameSta
 
 function parseArgs(argv)
 {
-    const opt = { id: '', seconds: 60, view: 'phone', every: 5, seed: 1 };
+    const opt = { id: '', seconds: 60, view: 'pc', every: 5, seed: 1 };
     for (let i = 0; i < argv.length; ++i)
     {
         const a = argv[i];
@@ -38,41 +38,12 @@ function rng(seed)
     };
 }
 
-async function swipe(cdp, x0, y0, x1, y1)
-{
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
-    for (let i = 1; i <= 6; ++i)
-    {
-        const t = i / 6;
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t }] });
-    }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-}
-
-async function act(page, cdp, view, rand)
+async function act(page, view, rand)
 {
     const { width, height } = VIEWS[view].viewport;
     const x = width * (0.1 + rand() * 0.8);
     const y = height * (0.25 + rand() * 0.7);
     const r = rand();
-    if (view === 'phone')
-    {
-        if (r < 0.6)
-        {
-            await page.touchscreen.tap(x, y);
-        }
-        else if (r < 0.9)
-        {
-            const dx = (rand() - 0.5) * width * 0.6;
-            const dy = (rand() - 0.5) * height * 0.4;
-            await swipe(cdp, x, y, x + dx, y + dy);
-        }
-        else
-        {
-            await swipe(cdp, x, y, x + 1, y + 1);
-        }
-        return;
-    }
     if (r < 0.5)
     {
         const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'Space', 'Enter'];
@@ -97,7 +68,7 @@ async function act(page, cdp, view, rand)
 const opt = parseArgs(process.argv.slice(2));
 if (opt.id === '' || fs.existsSync(path.join(ROOT, 'games', opt.id, 'index.html')) === false)
 {
-    console.error('쓰는 법: node tools/play.mjs <id> [--seconds 60] [--view phone|pc] [--every 5] [--seed 1]');
+    console.error('쓰는 법: node tools/play.mjs <id> [--seconds 60] [--every 5] [--seed 1]');
     process.exit(2);
 }
 if (VIEWS[opt.view] === undefined)
@@ -117,7 +88,6 @@ const context = await browser.newContext(VIEWS[opt.view]);
 const page = await context.newPage();
 page.setDefaultTimeout(20000);
 const problems = watchProblems(page, base);
-const cdp = await context.newCDPSession(page);
 const rand = rng(opt.seed);
 
 await page.goto(`${base}/games/${opt.id}/`, { waitUntil: 'load' });
@@ -154,7 +124,7 @@ while (Date.now() - start < opt.seconds * 1000)
             ++restarts;
         }
     }
-    await act(page, cdp, opt.view, rand);
+    await act(page, opt.view, rand);
     await page.waitForTimeout(80 + rand() * 250);
 }
 

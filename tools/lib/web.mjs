@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+// 대상은 PC 가로 하나 — 게임은 1280×720 을 기준으로 그린다
 export const VIEWS = {
-    phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-    pc: { viewport: { width: 1280, height: 800 } },
+    pc: { viewport: { width: 1280, height: 720 } },
 };
 const MIME = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',

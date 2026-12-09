@@ -1,4 +1,5 @@
-# 기능 : 클라우드 작업이 claude/ 브랜치에 push 하면 → 검사 → main 에 합치기 → publish.yml 부르기. 떨어지면 실패 알림
+# 기능 : 클라우드 작업이 claude/ 브랜치에 마무리 커밋([Add] · [Update])을 push 하면 → 검사 → main 에 합치기 → publish.yml 부르기. 떨어지면 실패 알림
+#   중간 저장([WIP]) push 는 건너뛴다 — 브랜치에 쌓아 두기만 한다
 name: merge
 
 on:
@@ -15,7 +16,9 @@ concurrency:
 
 jobs:
   merge:
-    if: github.event.deleted == false
+    if: >-
+      github.event.deleted == false &&
+      (startsWith(github.event.head_commit.message, '[Add]') || startsWith(github.event.head_commit.message, '[Update]'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +40,14 @@ jobs:
           for id in $(git diff --name-only origin/main...HEAD -- games/ | cut -d/ -f2 | sort -u); do
             if ls "games/$id/team/tests/"*.test.mjs >/dev/null 2>&1; then
               echo "== $id"; node --test "games/$id/team/tests/*.test.mjs"
+            fi
+          done
+
+      - name: judge
+        run: |
+          for id in $(git diff --name-only origin/main...HEAD -- games/ | cut -d/ -f2 | sort -u); do
+            if [ -f "games/$id/team/sim/judge.mjs" ]; then
+              node tools/judge.mjs "$id"
             fi
           done
 

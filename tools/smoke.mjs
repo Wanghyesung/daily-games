@@ -1,9 +1,9 @@
-// 기능 : 게임을 진짜 브라우저(폰 · PC 화면)로 열고 눌러 본다 — 에러 · 빈 화면 · 가로 넘침 · 외부 요청 · 테스트 고리를 잡는다
+// 기능 : 게임을 진짜 브라우저(PC 1280×720)로 열고 눌러 본다 — 에러 · 빈 화면 · 창 넘침 · 외부 요청 · 테스트 고리를 잡는다
 //   node tools/smoke.mjs                 games.json 맨 앞(오늘) 게임
 //   node tools/smoke.mjs <id> [<id>...]   고른 게임
 //   node tools/smoke.mjs --changed <ref>  <ref> 이후 바뀐 게임 (Actions 가 쓴다)
 //   node tools/smoke.mjs --all           전부
-//   스크린샷: artifacts/<id>-<phone|pc>-<1-start|2-play>.png — 직접 열어 본다
+//   스크린샷: artifacts/<id>-pc-<1-start|2-play>.png — 직접 열어 본다
 //   로컬 Windows: SMOKE_CHANNEL=msedge 면 설치된 Edge 로 돈다
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,18 +36,6 @@ async function play(page, view)
 {
     const { width, height } = VIEWS[view].viewport;
     const spots = [[0.5, 0.5], [0.5, 0.75], [0.25, 0.6], [0.75, 0.6], [0.5, 0.3], [0.5, 0.85]];
-    if (view === 'phone')
-    {
-        for (let round = 0; round < 3; ++round)
-        {
-            for (const [x, y] of spots)
-            {
-                await page.touchscreen.tap(width * x, height * y);
-                await page.waitForTimeout(150);
-            }
-        }
-        return;
-    }
     await page.mouse.click(width / 2, height / 2);
     for (const key of ['Enter', 'Space'])
     {
@@ -107,10 +95,14 @@ async function runOne(browser, base, game, view)
         {
             problems.push('누른 뒤 화면이 비었다');
         }
-        const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-        if (view === 'phone' && overflowX > 1)
+        const overflow = await page.evaluate(() => ({
+            x: document.documentElement.scrollWidth - window.innerWidth,
+            y: document.documentElement.scrollHeight - window.innerHeight,
+        }));
+        if (overflow.x > 1 || overflow.y > 1)
         {
-            problems.push(`폰 화면에서 가로로 ${overflowX}px 넘친다`);
+            const { width, height } = VIEWS[view].viewport;
+            problems.push(`${width}×${height} 창을 넘친다 (가로 ${Math.max(0, overflow.x)}px · 세로 ${Math.max(0, overflow.y)}px) — 스크롤 없이 창에 맞춘다`);
         }
         if (before.equals(after) === true)
         {
@@ -173,4 +165,4 @@ if (failed > 0)
     console.error(`브라우저 검사 실패 ${failed}건 — 스크린샷: artifacts/`);
     process.exit(1);
 }
-console.log(`브라우저 검사 통과 — ${targets.length}개 × 폰 · PC, 스크린샷: artifacts/`);
+console.log(`브라우저 검사 통과 — ${targets.length}개 × PC, 스크린샷: artifacts/`);

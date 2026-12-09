@@ -2,8 +2,7 @@
   "_설명": "팀(서브에이전트) → Write/Edit 할 수 있는 경로. 저장소 기준 glob: * 는 / 를 넘지 않고 ** 는 넘는다. .claude/hooks/ownership.mjs 가 읽는다. 제작팀(메인 세션)은 제한 없음",
   "common": ["games/*/team/tickets.md", "games/*/team/scratch/**"],
   "agents": {
-    "scout": ["games/*/team/research.md"],
-    "game-designer": ["games/*/team/design.md"],
+    "game-designer": ["games/*/team/research.md", "games/*/team/design.md"],
     "art-director": ["games/*/team/style.md"],
     "balance-analyst": ["games/*/data.js", "games/*/team/balance.md", "games/*/team/sim/**"],
     "developer": ["games/*/index.html", "games/*/style.css", "games/*/src/**", "games/*/assets/**"],
