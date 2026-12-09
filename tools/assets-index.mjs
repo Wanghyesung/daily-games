@@ -40,9 +40,12 @@ const ABOUT = {
     'ui/ui-pack': 'UI 버튼 · 패널 · 슬라이더 (색별 PNG)',
 };
 
+// 운영체제마다 readdir 순서가 달라서 이름(코드 값) 순으로 맞춘다 — Windows · Linux 에서 같은 목록이 나오게
+const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+
 function walk(dir)
 {
-    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+    return fs.readdirSync(dir, { withFileTypes: true }).sort(byName).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 }
 
 function glbJson(file)
@@ -75,13 +78,14 @@ function packs()
         {
             const loose = fs.readdirSync(dir, { withFileTypes: true })
                 .filter((e) => e.isFile() === true && /^(README|LIST|INDEX|info)\.md$/i.test(e.name) === false)
+                .sort(byName)
                 .map((e) => path.join(dir, e.name));
             if (loose.length > 0)
             {
                 out.push({ key: kind, dir, files: loose });
             }
         }
-        for (const ent of fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()))
+        for (const ent of fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).sort(byName))
         {
             out.push({ key: `${kind}/${ent.name}`, dir: path.join(dir, ent.name) });
         }
