@@ -3,17 +3,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { qaTests } from './lib/qa.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GAMES_DIR = path.join(ROOT, 'games');
 const MAX_BYTES = 5 * 1024 * 1024;
 const TEAM_SINCE = '2026-12-08';   // 이날부터 RULES_SINCE 전까지 만든 게임: 여러 팀 체계의 팀 파일
 const TEAM_FILES = ['plan.md', 'research.md', 'design.md', 'style.md', 'balance.md', 'qa.md', 'playtest.md', 'playtest.json', 'tickets.md'];
-const RULES_SINCE = '2026-12-10';  // 이날부터 만든 게임: 제작 하나 + 비평 — spec · 재미 카드 · 줄 수 상한 · Steam 참고
-const SPEC_FILES = ['spec.md', 'playtest.md', 'playtest.json'];
-const SPEC_MAX_LINES = 60;         // team/spec.md, 빈 줄 빼고
+const RULES_SINCE = '2026-12-10';  // 이날부터 만든 게임: 혜성 기획 → 기획서 · 데이터 · 3D 제작 → 혜성 QA
+const SPEC_FILES = ['team/spec.md', 'QA.md', 'data.js', 'cover.jpg'];
+const SPEC_MAX_LINES = 80;         // team/spec.md, 빈 줄 빼고
+const QA_MIN_TESTS = 6;            // QA.md '## 테스트' 의 체크 항목(- [ ]) 수
 const SRC_FILE_MAX_LINES = 400;    // src/ 의 .js 하나
-const SRC_TOTAL_MAX_LINES = 1500;  // src/ 의 .js 합
+const SRC_TOTAL_MAX_LINES = 2500;  // src/ 의 .js 합 (시작 틀 엔진 포함)
 const STATUSES = ['new', 'refining', 'promoted', 'archived'];
 const SCORE_KEYS = ['again', 'clarity', 'feel', 'depth', 'look'];
 const ID_RE = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -72,14 +74,23 @@ function countLines(file, { skipBlank = false } = {})
     return skipBlank === true ? lines.filter((line) => line.trim() !== '').length : lines.length;
 }
 
-// 제작 하나 + 비평 체계의 게임: spec 하나 · 재미 카드 · 숫자는 data.js · 코드 줄 수 상한
+// 기획 → 제작 → QA 넘김 체계의 게임: 기획서 · QA 넘김 · 숫자는 data.js · 표지 · 코드 줄 수 상한
 function checkSpecGame(game, dir)
 {
     for (const need of SPEC_FILES)
     {
-        if (fs.existsSync(path.join(dir, 'team', need)) === false)
+        if (fs.existsSync(path.join(dir, need)) === false)
         {
-            fail(`games/${game.id}/team/${need} 가 없다 — 아침 순서(CLAUDE.md)를 건너뛰었다`);
+            fail(`games/${game.id}/${need} 가 없다 — 아침 순서(CLAUDE.md)를 건너뛰었다${need === 'cover.jpg' ? ' (node tools/smoke.mjs <id> --cover)' : ''}`);
+        }
+    }
+    const qa = path.join(dir, 'QA.md');
+    if (fs.existsSync(qa) === true)
+    {
+        const items = qaTests(fs.readFileSync(qa, 'utf8')).length;
+        if (items < QA_MIN_TESTS)
+        {
+            fail(`games/${game.id}/QA.md '## 테스트' 의 체크 항목(- [ ] …)이 ${items}개다 — ${QA_MIN_TESTS}개 이상 적는다 (후기 이슈의 체크리스트가 된다)`);
         }
     }
     const spec = path.join(dir, 'team', 'spec.md');
@@ -90,10 +101,6 @@ function checkSpecGame(game, dir)
         {
             fail(`games/${game.id}/team/spec.md 가 빈 줄 빼고 ${lines}줄이다 — ${SPEC_MAX_LINES}줄 이하로 줄인다`);
         }
-    }
-    if (fs.existsSync(path.join(dir, 'data.js')) === false)
-    {
-        fail(`games/${game.id}/data.js 가 없다 — 숫자는 data.js 에 모은다`);
     }
     const src = path.join(dir, 'src');
     if (fs.existsSync(src) === false)
@@ -150,9 +157,11 @@ function checkEntry(game, index, seen)
     }
     else
     {
+        // 새 체계의 참고 게임은 혜성 기획에서 온다: 이름 · 혜성이 재밌다고 한 부분(why)만 있으면 된다
+        const keys = (game.date ?? '') >= RULES_SINCE ? ['name', 'why'] : ['name', 'url', 'score'];
         game.inspiredBy.forEach((src, i) =>
         {
-            for (const key of ['name', 'url', 'score'])
+            for (const key of keys)
             {
                 if (typeof src[key] !== 'string' || src[key].trim() === '')
                 {
@@ -160,11 +169,6 @@ function checkEntry(game, index, seen)
                 }
             }
         });
-        const steam = /^https:\/\/store\.steampowered\.com\/app\/\d+/;
-        if ((game.date ?? '') >= RULES_SINCE && game.inspiredBy.some((src) => steam.test(src.url ?? '')) === false)
-        {
-            fail(`${where}: inspiredBy 에 Steam 상점 페이지(store.steampowered.com/app/…)가 없다 — 참고 게임은 Steam 의 PC 게임이다`);
-        }
     }
 
     if (game.status !== undefined && STATUSES.includes(game.status) === false)
@@ -177,7 +181,11 @@ function checkEntry(game, index, seen)
     }
     if (game.fromIdea !== undefined && game.fromIdea !== null && Number.isInteger(game.fromIdea) === false)
     {
-        fail(`${where}: fromIdea 는 아이디어 이슈 번호(정수)`);
+        fail(`${where}: fromIdea 는 옛 아이디어 이슈 번호(정수)`);
+    }
+    if ((game.date ?? '') >= RULES_SINCE && Number.isInteger(game.fromBrief) === false)
+    {
+        fail(`${where}: fromBrief 가 없다 — 새 게임은 혜성 기획 이슈(번호)에서만 만든다`);
     }
     if (game.scores !== undefined)
     {
@@ -197,7 +205,7 @@ function checkEntry(game, index, seen)
         fail(`${where}: 폴더 games/${game.id}/ 가 없다`);
         return;
     }
-    for (const need of ['index.html', 'NOTES.md'])
+    for (const need of (game.date ?? '') >= RULES_SINCE ? ['index.html'] : ['index.html', 'NOTES.md'])
     {
         if (fs.existsSync(path.join(dir, need)) === false)
         {
@@ -226,7 +234,7 @@ function checkEntry(game, index, seen)
             }
         }
     }
-    if ((game.date ?? '') >= TEAM_SINCE)
+    if ((game.date ?? '') >= TEAM_SINCE && (game.date ?? '') < RULES_SINCE)
     {
         if (game.scores === undefined)
         {

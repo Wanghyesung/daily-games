@@ -1,0 +1,59 @@
+name: 기획
+description: 재밌게 한 게임과 그 재미를 어떻게 합칠지 보냅니다. 다음 날 새벽 5시 이 기획으로 PC 게임 초안을 만듭니다
+title: "기획: "
+labels: ["기획"]
+body:
+  - type: markdown
+    attributes:
+      value: 새 게임은 이 기획으로만 만듭니다. 기획이 없는 날은 다듬기(QA 반영)만 하거나 쉽니다.
+  - type: textarea
+    id: games
+    attributes:
+      label: 재밌게 한 게임 · 보고 싶은 게임
+      description: 게임 이름과 재밌었던 부분을 한 줄씩 적어 주세요. 영상 · 스크린샷 링크도 좋습니다
+      placeholder: |
+        Vampire Survivors — 몰려오는 적을 한꺼번에 쓸어버리는 시원함
+        Hades — 대시로 파고들어 베고 빠지는 손맛
+    validations:
+      required: true
+  - type: textarea
+    id: pitch
+    attributes:
+      label: 이렇게 만들자
+      description: 위 재미를 어떻게 합칠지. 한 판 흐름 · 이기고 지는 것 · 꼭 느끼고 싶은 순간
+      placeholder: 쿼터뷰로 좀비 무리 사이를 대시로 파고들어 베고, 웨이브마다 능력 셋 중 하나를 고른다
+    validations:
+      required: true
+  - type: dropdown
+    id: view
+    attributes:
+      label: 시점
+      options:
+        - 맡김
+        - 쿼터뷰 3D
+        - 3인칭 3D (등 뒤 카메라)
+        - 1인칭 3D
+        - 위에서 보는 3D 전략
+        - 옆에서 보는 2D
+        - 위에서 보는 2D
+    validations:
+      required: true
+  - type: textarea
+    id: assets
+    attributes:
+      label: 쓸 에셋
+      description: 올려 둔 혜성 에셋 묶음 이름(lib/assets/user/…) 또는 공용 묶음 이름. 비우면 알아서 고릅니다
+      placeholder: user/knight-set, kenney/graveyard-kit
+  - type: textarea
+    id: refs
+    attributes:
+      label: 그림 레퍼런스
+      description: 사진 · 스크린샷을 끌어 넣거나 붙여 넣으세요. 분위기 참고용이고 그대로 베끼지 않습니다
+  - type: textarea
+    id: must
+    attributes:
+      label: 꼭 넣을 것
+  - type: textarea
+    id: avoid
+    attributes:
+      label: 빼고 싶은 것

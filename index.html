@@ -3,107 +3,221 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daily Games</title>
+<title>Daily Games — PC 게임 초안 쇼룸</title>
+<link rel="icon" href="data:,">
 <style>
-  :root { color-scheme: light dark; --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e3e1dc; --accent: #2f6fed; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #151517; --card: #1f1f22; --ink: #ececef; --muted: #9a9aa2; --line: #2e2e33; --accent: #7aa2ff; } }
+  :root { --bg: #0b0d12; --panel: #141821; --panel2: #1b2030; --line: #262c3b; --ink: #eef1f7; --muted: #8c94a8; --accent: #ffcf5a; --accent-ink: #1a1404; --qa: #5ab0ff; --refine: #b78cff; --promo: #57d68d; --arch: #6b7285; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
-  main { max-width: 720px; margin: 0 auto; padding: 28px 16px 48px; }
-  h1 { font-size: 26px; margin: 0 0 4px; }
-  .lead { color: var(--muted); margin: 0 0 24px; }
-  .game { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 80% -10%, #1d2540 0%, transparent 60%), var(--bg); color: var(--ink); font: 15px/1.55 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; min-height: 100vh; }
+  a { color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+  header { padding: 40px 0 24px; display: flex; gap: 24px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+  .brand { font-weight: 900; letter-spacing: 0.14em; font-size: 13px; color: var(--accent); }
+  h1 { margin: 6px 0 6px; font-size: 34px; letter-spacing: -0.01em; }
+  .lead { margin: 0; color: var(--muted); max-width: 640px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 8px; font-weight: 700; text-decoration: none; border: 1px solid var(--line); background: var(--panel); cursor: pointer; color: var(--ink); font-size: 14px; }
+  .btn:hover { border-color: #3a4357; background: var(--panel2); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 14px 0 22px; border-top: 1px solid var(--line); }
+  .chip { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+  .chip b { color: var(--ink); margin-left: 6px; font-weight: 800; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .chip[aria-pressed="true"] b { color: var(--bg); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; padding-bottom: 32px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; text-align: left; padding: 0; color: inherit; font: inherit; transition: transform 0.15s, border-color 0.15s; }
+  .card:hover, .card:focus-visible { transform: translateY(-3px); border-color: #3e4860; outline: none; }
+  .cover { position: relative; aspect-ratio: 16 / 9; background: #10131b center / cover no-repeat; display: grid; place-items: center; }
+  .cover .ph { font-size: 22px; font-weight: 900; letter-spacing: 0.02em; opacity: 0.9; padding: 0 16px; text-align: center; text-shadow: 0 2px 0 #0006; }
+  .tag { position: absolute; top: 10px; left: 10px; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 5px; background: #0009; backdrop-filter: blur(4px); }
+  .tag.new { color: var(--qa); } .tag.refining { color: var(--refine); } .tag.promoted { color: var(--promo); } .tag.archived { color: var(--arch); }
+  .ver { position: absolute; top: 10px; right: 10px; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 5px; background: #0009; }
+  .body { padding: 14px 16px 16px; }
+  .body h2 { margin: 0 0 4px; font-size: 18px; }
   .meta { color: var(--muted); font-size: 13px; }
-  .game h2 { font-size: 19px; margin: 2px 0 6px; }
-  .game p { margin: 0 0 10px; }
-  .refs { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
-  .refs a { color: inherit; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .btn { display: inline-block; padding: 9px 16px; border-radius: 10px; text-decoration: none; font-weight: 600; }
-  .play { background: var(--accent); color: #fff; }
-  .notes { border: 1px solid var(--line); color: var(--ink); }
-  .empty { color: var(--muted); padding: 32px 0; text-align: center; }
-  .top { display: flex; gap: 8px; flex-wrap: wrap; margin: -8px 0 24px; }
-  .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; border: 1px solid var(--line); color: var(--muted); }
-  .badge.promoted { background: #f5c542; color: #3a2a00; border-color: transparent; }
-  .badge.refining { background: var(--accent); color: #fff; border-color: transparent; }
-  .scores { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
-  .scores b { color: var(--ink); }
+  .sum { margin: 8px 0 0; font-size: 14px; color: #c9cfdc; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .empty { color: var(--muted); padding: 60px 0; text-align: center; grid-column: 1 / -1; }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; padding: 8px 0 56px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .step .n { color: var(--accent); font-weight: 900; font-size: 12px; letter-spacing: 0.1em; }
+  .step p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  h3.sec { font-size: 13px; letter-spacing: 0.12em; color: var(--muted); margin: 8px 0 12px; }
+  dialog { width: min(980px, 94vw); max-height: 94vh; overflow: auto; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); }
+  dialog::backdrop { background: #000b; }
+  .dcover { aspect-ratio: 16 / 9; background: #10131b center / cover no-repeat; display: grid; place-items: center; }
+  .dbody { padding: 22px 26px 26px; display: grid; grid-template-columns: 1fr 280px; gap: 26px; }
+  .dbody h2 { margin: 0 0 6px; font-size: 26px; }
+  .dbody .sum { -webkit-line-clamp: unset; font-size: 15px; }
+  .facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; }
+  .side { display: flex; flex-direction: column; gap: 10px; }
+  .side .btn { justify-content: center; }
+  .close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #000a; color: #fff; font-size: 18px; cursor: pointer; }
+  @media (max-width: 760px) { .dbody { grid-template-columns: 1fr; } h1 { font-size: 26px; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>Daily Games</h1>
-  <p class="lead">매일 새벽 Claude 가 평 좋은 PC(Steam) 게임을 조사해서, 그 재미의 구조로 새 PC 게임 초안을 만들고 비평의 재미 카드를 받습니다.</p>
-  <div class="top">
-    <a class="btn play" href="https://github.com/Wanghyesung/daily-games/issues/new?template=idea.yml" target="_blank" rel="noopener">아이디어 · 그림 보내기</a>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">DAILY GAMES</div>
+      <h1>PC 게임 초안 쇼룸</h1>
+      <p class="lead">혜성의 기획으로 매일 새벽 5시 Claude 가 3D PC 게임 초안을 만듭니다. 재미 · 손맛 · 버그는 혜성이 직접 해 보고 QA 이슈로 판단합니다.</p>
+    </div>
+    <div class="actions">
+      <a class="btn primary" id="brief" target="_blank" rel="noopener">기획 보내기</a>
+      <a class="btn" id="asset" target="_blank" rel="noopener">에셋 올리기</a>
+      <a class="btn" id="assets" target="_blank" rel="noopener">에셋 목록</a>
+    </div>
+  </header>
+
+  <nav class="bar" id="filters" aria-label="상태"></nav>
+  <main class="grid" id="list"><p class="empty">불러오는 중…</p></main>
+
+  <h3 class="sec">작업 흐름</h3>
+  <section class="flow">
+    <div class="step"><div class="n">01 기획</div><p>재밌게 한 게임과 합칠 재미를 기획 이슈로 보냅니다. 쓸 에셋도 적을 수 있습니다.</p></div>
+    <div class="step"><div class="n">02 제작</div><p>새벽 5시 기획서 · 데이터 · 3D 초안을 만들고 QA 체크리스트와 예상 버그를 넘깁니다.</p></div>
+    <div class="step"><div class="n">03 QA</div><p>해 보고 체크 · <b>버그:</b> · <b>다듬기:</b> 로 댓글을 답니다. 다음 새벽 고친 판이 올라옵니다.</p></div>
+    <div class="step"><div class="n">04 승격</div><p><b>승격</b> 하면 GameStudio 가 Unity 로 본제작합니다. 데이터는 그때 스프레드시트로 옮깁니다.</p></div>
+  </section>
+</div>
+
+<dialog id="detail">
+  <button class="close" type="button" aria-label="닫기" id="close">✕</button>
+  <div class="dcover" id="dcover"></div>
+  <div class="dbody">
+    <div>
+      <div class="meta" id="dmeta"></div>
+      <h2 id="dtitle"></h2>
+      <p class="sum" id="dsum"></p>
+      <dl class="facts" id="dfacts"></dl>
+    </div>
+    <div class="side" id="dside"></div>
   </div>
-  <div id="list"><p class="empty">불러오는 중…</p></div>
-</main>
+</dialog>
+
 <script>
-  const REPO = 'https://github.com/Wanghyesung/daily-games/';
-  const STATUS = { refining: '다듬는 중', promoted: '승격', archived: '보관' };
-  const SCORE = [['again', '다시'], ['clarity', '이해'], ['feel', '손맛'], ['depth', '깊이'], ['look', '보기']];
+  const OWNER_REPO = 'Wanghyesung/daily-games';
+  const REPO = `https://github.com/${OWNER_REPO}/`;
+  const STATUS = { new: 'QA 대기', refining: '다듬는 중', promoted: '승격', archived: '보관' };
+  const FILTERS = [['all', '전체'], ['new', 'QA 대기'], ['refining', '다듬는 중'], ['promoted', '승격'], ['archived', '보관']];
+  const reviews = new Map();   // 게임 id → QA 이슈 주소
+  let games = [];
+  let filter = 'all';
+
+  document.getElementById('brief').href = `${REPO}issues/new?template=brief.yml`;
+  document.getElementById('asset').href = `${REPO}issues/new?template=asset.yml`;
+  document.getElementById('assets').href = `${REPO}blob/main/lib/assets/INDEX.md`;
 
   function el(tag, props, children)
   {
     const node = Object.assign(document.createElement(tag), props || {});
     for (const child of children || [])
     {
-      node.append(child);
+      if (child !== null && child !== undefined) { node.append(child); }
     }
     return node;
   }
 
-  function card(game)
+  // 표지가 없는 옛 게임: id 로 색을 정한 그라데이션 + 제목
+  function paintCover(node, game, big)
   {
-    const refs = (game.inspiredBy || []).map((src, i) =>
+    let h = 0;
+    for (const ch of game.id) { h = (h * 31 + ch.charCodeAt(0)) % 360; }
+    node.style.backgroundImage = `linear-gradient(135deg, hsl(${h} 45% 22%), hsl(${(h + 60) % 360} 50% 12%))`;
+    node.replaceChildren(el('div', { className: 'ph', textContent: game.title, style: big ? 'font-size:42px' : '' }));
+    if (game.cover !== false)
     {
-      const a = el('a', { href: src.url, textContent: src.name, target: '_blank', rel: 'noopener' });
-      return [i > 0 ? ', ' : '', a, ` (${src.score})`];
-    }).flat();
-    const title = el('h2', { textContent: game.title }, []);
-    if ((game.version || 1) > 1)
-    {
-      title.append(el('span', { className: 'badge', textContent: `v${game.version}` }));
+      const img = new Image();
+      img.onload = () => { node.style.backgroundImage = `url("games/${game.id}/cover.jpg")`; node.replaceChildren(...[...node.children].filter((c) => c.className !== 'ph')); };
+      img.src = `games/${game.id}/cover.jpg`;
     }
-    if (STATUS[game.status])
-    {
-      title.append(el('span', { className: `badge ${game.status}`, textContent: STATUS[game.status] }));
-    }
-    const scores = game.scores ? SCORE.map(([key, label]) => el('span', {}, [`${label} `, el('b', { textContent: game.scores[key] })])) : [];
-    // 처음에는 검색 목록 — linkReviews 가 그 게임의 후기 이슈를 찾으면 이슈로 바로 바꾼다
-    const review = el('a', { className: 'btn notes', href: `${REPO}issues?q=${encodeURIComponent(game.id)}`, textContent: '후기', target: '_blank', rel: 'noopener' });
-    review.setAttribute('data-review', game.id);
-    return el('article', { className: 'game' }, [
-      el('div', { className: 'meta', textContent: `${game.date} · ${game.genre}` }),
-      title,
-      el('p', { textContent: game.summary }),
-      el('div', { className: 'scores' }, scores),
-      el('div', { className: 'refs' }, refs.length > 0 ? ['참고: ', ...refs] : []),
-      el('div', { className: 'row' }, [
-        el('a', { className: 'btn play', href: `games/${game.id}/`, textContent: '플레이' }),
-        review,
-        el('a', { className: 'btn notes', href: `${REPO}tree/main/games/${game.id}`, textContent: '만든 과정', target: '_blank', rel: 'noopener' }),
-      ]),
-    ]);
   }
 
-  // 후기 이슈는 배포 뒤에 생겨서 games.json 은 번호를 모른다 — 공개 API 로 찾아 버튼을 이슈로 바로 잇는다.
-  // 실패하면(한도 · 오프라인) 검색 목록 링크가 그대로 남는다
-  function linkReviews()
+  function card(game)
   {
-    fetch(`https://api.github.com/repos/Wanghyesung/daily-games/issues?labels=${encodeURIComponent('후기')}&state=all&per_page=100`)
+    const cover = el('div', { className: 'cover' });
+    paintCover(cover, game, false);
+    const status = game.status || 'new';
+    const node = el('button', { className: 'card', type: 'button' }, [
+      cover,
+      el('div', { className: 'body' }, [
+        el('h2', { textContent: game.title }),
+        el('div', { className: 'meta', textContent: `${game.date} · ${game.genre}` }),
+        el('p', { className: 'sum', textContent: game.summary }),
+      ]),
+    ]);
+    cover.append(el('span', { className: `tag ${status}`, textContent: STATUS[status] || status }));
+    if ((game.version || 1) > 1) { cover.append(el('span', { className: 'ver', textContent: `v${game.version}` })); }
+    node.addEventListener('click', () => open(game));
+    return node;
+  }
+
+  function render()
+  {
+    const bar = document.getElementById('filters');
+    bar.replaceChildren(...FILTERS.map(([key, label]) =>
+    {
+      const n = key === 'all' ? games.length : games.filter((g) => (g.status || 'new') === key).length;
+      const chip = el('button', { className: 'chip', type: 'button', textContent: label }, [el('b', { textContent: String(n) })]);
+      chip.setAttribute('aria-pressed', String(filter === key));
+      chip.addEventListener('click', () => { filter = key; render(); });
+      return chip;
+    }));
+    const shown = games.filter((g) => filter === 'all' || (g.status || 'new') === filter);
+    document.getElementById('list').replaceChildren(...(shown.length > 0 ? shown.map(card) : [el('p', { className: 'empty', textContent: games.length === 0 ? '아직 게임이 없습니다. 기획을 보내면 다음 새벽에 올라옵니다.' : '이 상태의 게임이 없습니다.' })]));
+  }
+
+  function link(label, href, primary)
+  {
+    return el('a', { className: `btn${primary ? ' primary' : ''}`, href, textContent: label, target: primary ? '_self' : '_blank', rel: 'noopener' });
+  }
+
+  function open(game)
+  {
+    const newRules = game.fromBrief !== undefined;
+    paintCover(document.getElementById('dcover'), game, true);
+    document.getElementById('dmeta').textContent = `${game.date} · ${game.genre} · v${game.version || 1} · ${STATUS[game.status || 'new']}`;
+    document.getElementById('dtitle').textContent = game.title;
+    document.getElementById('dsum').textContent = game.summary;
+    const refs = (game.inspiredBy || []).map((r) => `${r.name}${r.why ? ` — ${r.why}` : r.score ? ` (${r.score})` : ''}`);
+    const facts = [['참고', refs.join(' · ') || '-']];
+    const brief = game.fromBrief ?? game.fromIdea;
+    if (Number.isInteger(brief)) { facts.push(['기획', `#${brief}`]); }
+    if (game.updated) { facts.push(['다듬은 날', game.updated]); }
+    document.getElementById('dfacts').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
+    const qa = link('QA 하기', reviews.get(game.id) || `${REPO}issues?q=${encodeURIComponent(game.id)}`, false);
+    document.getElementById('dside').replaceChildren(...[
+      link('플레이', `games/${game.id}/`, true),
+      qa,
+      newRules ? link('QA 문서 (예상 버그 · 조정 숫자)', `${REPO}blob/main/games/${game.id}/QA.md`, false) : null,
+      newRules ? link('기획서', `${REPO}blob/main/games/${game.id}/team/spec.md`, false) : link('만든 과정', `${REPO}tree/main/games/${game.id}`, false),
+      Number.isInteger(brief) ? link('기획 이슈', `${REPO}issues/${brief}`, false) : null,
+    ].filter(Boolean));
+    history.replaceState(null, '', `#${game.id}`);
+    const dialog = document.getElementById('detail');
+    if (dialog.open === false) { dialog.showModal(); }
+  }
+
+  const dialog = document.getElementById('detail');
+  document.getElementById('close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) { dialog.close(); } });
+  dialog.addEventListener('close', () => history.replaceState(null, '', location.pathname));
+
+  // QA 이슈는 배포 뒤에 생겨서 games.json 은 번호를 모른다 — 공개 API 로 찾는다. 실패하면 검색 링크가 남는다
+  function findReviews()
+  {
+    fetch(`https://api.github.com/repos/${OWNER_REPO}/issues?labels=${encodeURIComponent('후기')}&state=all&per_page=100`)
       .then((res) => (res.ok === true ? res.json() : []))
       .then((issues) =>
       {
-        for (const link of document.querySelectorAll('a[data-review]'))
+        for (const g of games)
         {
-          const found = issues.find((issue) => issue.title.includes(link.getAttribute('data-review')) === true);
-          if (found !== undefined)
-          {
-            link.href = found.html_url;
-          }
+          const found = issues.find((issue) => issue.title.includes(g.id) === true);
+          if (found !== undefined) { reviews.set(g.id, found.html_url); }
         }
       })
       .catch(() => {});
@@ -111,19 +225,16 @@
 
   fetch('games.json', { cache: 'no-store' })
     .then((res) => res.json())
-    .then((games) =>
+    .then((list) =>
     {
-      const list = document.getElementById('list');
-      list.replaceChildren(...(games.length > 0 ? games.map(card) : [el('p', { className: 'empty', textContent: '아직 게임이 없습니다. 매일 아침 8시 전에 올라옵니다.' })]));
-      if (games.length > 0)
-      {
-        linkReviews();
-      }
+      games = list;
+      render();
+      findReviews();
+      const id = decodeURIComponent(location.hash.slice(1));
+      const game = games.find((g) => g.id === id);
+      if (game !== undefined) { open(game); }
     })
-    .catch(() =>
-    {
-      document.getElementById('list').replaceChildren(el('p', { className: 'empty', textContent: '목록을 불러오지 못했습니다.' }));
-    });
+    .catch(() => { document.getElementById('list').replaceChildren(el('p', { className: 'empty', textContent: '목록을 불러오지 못했습니다.' })); });
 </script>
 </body>
 </html>

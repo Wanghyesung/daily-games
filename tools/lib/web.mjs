@@ -16,7 +16,10 @@ const MIME = {
     '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
     '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
     '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.md': 'text/markdown; charset=utf-8',
+    '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.csv': 'text/csv; charset=utf-8',
 };
+// 헤드리스에서도 WebGL(three.js)이 돌게 소프트웨어 GL(SwiftShader)을 쓴다 — 로컬 · 클라우드 · Actions 가 같은 그림을 낸다
+const GL_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
 export function readGames()
 {
@@ -96,7 +99,7 @@ export async function launchBrowser()
     const channel = process.env.SMOKE_CHANNEL || undefined;
     try
     {
-        return await chromium.launch({ channel });
+        return await chromium.launch({ channel, args: GL_ARGS });
     }
     catch (e)
     {
@@ -106,7 +109,7 @@ export async function launchBrowser()
             throw e;
         }
         console.log(`(playwright 기본 브라우저가 없어 설치된 ${exe} 로 돈다)`);
-        return chromium.launch({ executablePath: exe });
+        return chromium.launch({ executablePath: exe, args: GL_ARGS });
     }
 }
 

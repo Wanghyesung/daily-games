@@ -4,6 +4,7 @@
 //   node tools/smoke.mjs --changed <ref>  <ref> 이후 바뀐 게임 (Actions 가 쓴다)
 //   node tools/smoke.mjs --all           전부
 //   스크린샷: artifacts/<id>-pc-<1-start|2-play>.png — 직접 열어 본다
+//   node tools/smoke.mjs <id> --cover   플레이 중 화면을 games/<id>/cover.jpg 로 저장한다(목록 카드 그림)
 //   로컬 Windows: SMOKE_CHANNEL=msedge 면 설치된 Edge 로 돈다
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { ROOT, VIEWS, TEAM_SINCE, readGames, serve, launchBrowser, screenColors, watchProblems, gameState } from './lib/web.mjs';
 
 const ARTIFACTS = path.join(ROOT, 'artifacts');
+const COVER = process.argv.includes('--cover');
 
 function pickTargets(argv)
 {
@@ -72,6 +74,8 @@ async function runOne(browser, base, game, view)
     try
     {
         await page.goto(`${base}/games/${game.id}/`, { waitUntil: 'load' });
+        // 3D 는 모델을 받는 동안 'loading' 이다 — 끝날 때까지(최대 30초) 기다린다
+        await page.waitForFunction(() => window.__game?.state?.().scene !== 'loading', null, { timeout: 30000 }).catch(() => problems.push('30초 안에 불러오기가 끝나지 않았다'));
         await page.waitForTimeout(1500);
         const before = await page.screenshot({ path: shot('1-start') });
         if (await screenColors(page, before) < 3)
@@ -91,6 +95,10 @@ async function runOne(browser, base, game, view)
         await play(page, view);
         await page.waitForTimeout(1500);
         const after = await page.screenshot({ path: shot('2-play') });
+        if (COVER === true)
+        {
+            await page.screenshot({ path: path.join(ROOT, 'games', game.id, 'cover.jpg'), type: 'jpeg', quality: 80 });
+        }
         if (await screenColors(page, after) < 3)
         {
             problems.push('누른 뒤 화면이 비었다');
@@ -118,7 +126,7 @@ async function runOne(browser, base, game, view)
 }
 
 const games = readGames();
-const targets = pickTargets(process.argv.slice(2));
+const targets = pickTargets(process.argv.slice(2).filter((a) => a !== '--cover'));
 if (targets.length === 0)
 {
     console.log('볼 게임이 없다');

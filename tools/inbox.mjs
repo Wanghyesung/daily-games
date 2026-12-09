@@ -1,8 +1,9 @@
-// 기능 : 혜성의 GitHub 이슈(아이디어 · 후기)를 inbox/ 파일로 옮긴다 — 클라우드 작업은 네트워크 없이 이 폴더만 읽는다
+// 기능 : 혜성의 GitHub 이슈(기획 · QA)를 inbox/ 파일로 옮긴다 — 클라우드 작업은 네트워크 없이 이 폴더만 읽는다
 //   Actions(inbox.yml)가 이슈 · 댓글이 바뀔 때마다 부른다. env: GH_TOKEN, REPO(owner/name), OWNER(혜성 로그인)
 //   보안: 공개 저장소라 누구나 이슈를 열 수 있다 → OWNER 가 쓴 글 · 댓글만 옮긴다
-//   inbox/ideas/<번호>.md (+ <번호>/ref-N.<ext>)   열린 '아이디어' 이슈
-//   inbox/feedback/<게임 id>.md (+ <id>/img-N.<ext>)  '후기' 이슈의 혜성 댓글, 맨 마지막 판단(승격 · 다듬기 · 버림)
+//   inbox/briefs/<번호>.md (+ <번호>/ref-N.<ext>)   열린 '기획' 이슈 (옛 '아이디어' 라벨도)
+//   inbox/feedback/<게임 id>.md (+ <id>/img-N.<ext>)  QA('후기' 라벨) 이슈: 혜성이 체크한 테스트 · 댓글 · 맨 마지막 판단(버그 · 다듬기 · 승격 · 버림)
+//   에셋 이슈는 assets-import.mjs 가 lib/assets/user/ 로 옮긴다
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,7 @@ const REPO = process.env.REPO ?? 'Wanghyesung/daily-games';
 const OWNER = (process.env.OWNER ?? REPO.split('/')[0]).toLowerCase();
 const API = `https://api.github.com/repos/${REPO}`;
 const IMG_RE = /!\[[^\]]*\]\((https:\/\/[^)\s]+)\)|<img[^>]+src="(https:\/\/[^"]+)"/g;
-const DECISION_RE = /^\s*(승격|다듬기|버림)/;
+const DECISION_RE = /^\s*(승격|다듬기|버림|버그)/;
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' };
 
 async function api(url)
@@ -77,23 +78,25 @@ const byOwner = (item) => (item.user?.login ?? '').toLowerCase() === OWNER;
 const hasLabel = (issue, name) => (issue.labels ?? []).some((l) => l.name === name);
 const stamp = (iso) => iso.replace('T', ' ').slice(0, 16);
 
-fs.rmSync(path.join(INBOX, 'ideas'), { recursive: true, force: true });
-fs.rmSync(path.join(INBOX, 'feedback'), { recursive: true, force: true });
-for (const sub of ['ideas', 'feedback'])
+for (const sub of ['ideas', 'briefs', 'feedback'])
+{
+    fs.rmSync(path.join(INBOX, sub), { recursive: true, force: true });
+}
+for (const sub of ['briefs', 'feedback'])
 {
     fs.mkdirSync(path.join(INBOX, sub), { recursive: true });
     fs.writeFileSync(path.join(INBOX, sub, '.gitkeep'), '');
 }
 
 const issues = (await listAll(`${API}/issues?state=open`)).filter((i) => i.pull_request === undefined);
-let ideaCount = 0;
+let briefCount = 0;
 let feedbackCount = 0;
 
 for (const issue of issues)
 {
-    if (hasLabel(issue, '아이디어') === true && byOwner(issue) === true)
+    if ((hasLabel(issue, '기획') === true || hasLabel(issue, '아이디어') === true) && byOwner(issue) === true)
     {
-        const dir = path.join(INBOX, 'ideas', String(issue.number));
+        const dir = path.join(INBOX, 'briefs', String(issue.number));
         const body = await localizeImages(issue.body ?? '', dir, 'ref');
         const comments = (await listAll(issue.comments_url)).filter(byOwner);
         const lines = [];
@@ -104,10 +107,10 @@ for (const issue of issues)
             images.push(...cb.images);
             lines.push(`- ${stamp(c.created_at)} — ${cb.text.trim()}`);
         }
-        fs.writeFileSync(path.join(INBOX, 'ideas', `${issue.number}.md`),
+        fs.writeFileSync(path.join(INBOX, 'briefs', `${issue.number}.md`),
             `---\nissue: ${issue.number}\ntitle: ${JSON.stringify(issue.title)}\ncreated: ${issue.created_at}\nurl: ${issue.html_url}\nimages: ${JSON.stringify(images)}\n---\n\n` +
             `${body.text.trim()}\n${lines.length > 0 ? `\n## 혜성 댓글\n${lines.join('\n')}\n` : ''}`);
-        ++ideaCount;
+        ++briefCount;
         continue;
     }
 
@@ -119,10 +122,14 @@ for (const issue of issues)
             continue;
         }
         const comments = (await listAll(issue.comments_url)).filter(byOwner);
+        // 판단은 혜성 댓글로만 한다 — 체크만 하고 댓글이 없으면 아직 QA 중이다
         if (comments.length === 0)
         {
             continue;
         }
+        // 본문의 테스트 체크리스트: 혜성이 체크한 것 = 해 봤고 됐다
+        const checks = (issue.body ?? '').split(/\r?\n/).filter((line) => /^\s*- \[[ xX]\] /.test(line)).map((line) => line.trim());
+        const checked = checks.filter((line) => /^- \[[xX]\]/.test(line));
         const dir = path.join(INBOX, 'feedback', id);
         const lines = [];
         const images = [];
@@ -132,13 +139,15 @@ for (const issue of issues)
             images.push(...cb.images);
             lines.push(`- ${stamp(c.created_at)} — ${cb.text.trim()}`);
         }
-        const last = comments[comments.length - 1].body ?? '';
-        const decision = DECISION_RE.exec(last)?.[1] ?? '의견';
+        // updated 는 혜성 댓글 시각만 본다 — 봇 댓글 · 라벨 · 닫기로 이슈 시각이 바뀌어도 같은 QA 를 다시 처리하지 않게
+        const last = comments[comments.length - 1];
+        const decision = DECISION_RE.exec(last.body ?? '')?.[1] ?? '의견';
         fs.writeFileSync(path.join(INBOX, 'feedback', `${id}.md`),
-            `---\ngame: ${id}\nissue: ${issue.number}\ndecision: ${decision}\nupdated: ${comments[comments.length - 1].updated_at}\nurl: ${issue.html_url}\nimages: ${JSON.stringify(images)}\n---\n\n` +
+            `---\ngame: ${id}\nissue: ${issue.number}\ndecision: ${decision}\nupdated: ${last.updated_at}\nurl: ${issue.html_url}\nimages: ${JSON.stringify(images)}\n---\n\n` +
+            (checks.length > 0 ? `## 테스트 체크 (${checked.length}/${checks.length} — 체크 = 해 봤고 됐다, 빈 칸 = 안 해 봤거나 안 됐다)\n${checks.join('\n')}\n\n` : '') +
             `## 혜성 댓글 (오래된 순)\n${lines.join('\n')}\n`);
         ++feedbackCount;
     }
 }
 
-console.log(`inbox: 아이디어 ${ideaCount}개 · 후기 ${feedbackCount}개`);
+console.log(`inbox: 기획 ${briefCount}개 · QA ${feedbackCount}개`);

@@ -1,5 +1,6 @@
-# 기능 : 혜성의 아이디어 · 후기 이슈가 바뀌면 inbox/ 로 옮겨 main 에 커밋 — 아침 클라우드 작업은 이 폴더만 읽는다
-#   공개 저장소라 누구나 이슈를 열 수 있다 → 저장소 주인이 일으킨 사건만 돌고, inbox.mjs 도 주인 글만 옮긴다
+# 기능 : 혜성의 기획 · QA · 에셋 이슈가 바뀌면 inbox/ · lib/assets/user/ 로 옮겨 main 에 커밋 — 아침 클라우드 작업은 이 폴더들만 읽는다
+#   저장소에 직접 올린 에셋(lib/assets/user/**)도 목록(INDEX.md · LIST.md)을 다시 만든다
+#   공개 저장소라 누구나 이슈를 열 수 있다 → 저장소 주인이 일으킨 사건만 돌고, inbox.mjs · assets-import.mjs 도 주인 글만 옮긴다
 name: inbox
 
 on:
@@ -7,11 +8,14 @@ on:
     types: [opened, edited, closed, reopened, labeled, unlabeled]
   issue_comment:
     types: [created, edited, deleted]
+  push:
+    branches: [main]
+    paths: ['lib/assets/user/**']
   workflow_dispatch:
 
 permissions:
   contents: write
-  issues: read
+  issues: write
 
 concurrency:
   group: main-write
@@ -36,12 +40,27 @@ jobs:
           REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
 
-      - name: commit inbox
+      - run: node tools/assets-import.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+
+      - run: node tools/assets-index.mjs
+
+      - name: commit inbox · assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A inbox
-          if git diff --cached --quiet; then echo "inbox 그대로"; exit 0; fi
-          git commit -m "[Inbox] 아이디어 · 후기 동기화 (#${{ github.event.issue.number || 'manual' }})"
+          git add -A inbox lib/assets
+          if git diff --cached --quiet; then echo "inbox · 에셋 그대로"; exit 0; fi
+          git commit -m "[Inbox] 기획 · QA · 에셋 동기화 (#${{ github.event.issue.number || 'manual' }})"
           for i in 1 2 3; do git pull --rebase -q origin main && git push origin main && exit 0; sleep 5; done
           exit 1
+
+      # 커밋이 올라간 뒤에만 이슈를 닫는다 — 실패하면 이슈가 열린 채 남아 다음에 다시 받는다
+      - run: node tools/assets-import.mjs close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}

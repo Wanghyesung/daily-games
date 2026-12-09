@@ -1,0 +1,46 @@
+name: 에셋
+description: 게임에 쓸 3D 모델 · 그림 · 소리를 올립니다. lib/assets/user/ 에 들어가고 다음 아침 제작부터 먼저 씁니다
+title: "에셋: "
+labels: ["에셋"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **공개 저장소에 그대로 올라갑니다.** 직접 만든 것 · CC0 · 재배포가 허락된 것만 올려 주세요.
+        Unity Asset Store 에셋은 원본 파일을 공개할 수 없어 여기에 올리지 않습니다(GameStudio 본제작에서 씁니다).
+  - type: input
+    id: name
+    attributes:
+      label: 묶음 이름
+      description: 영문 소문자와 - 만. 폴더 이름이 됩니다
+      placeholder: knight-set
+    validations:
+      required: true
+  - type: input
+    id: what
+    attributes:
+      label: 무엇인가
+      description: 한 줄 설명. 목록(INDEX.md)에 그대로 나옵니다
+      placeholder: 기사 캐릭터 3종 + 걷기 · 공격 · 죽음 애니
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: 파일
+      description: |
+        zip 을 끌어 넣으세요(파일 하나 25MB, 묶음 60MB 까지). 안의 .glb/.gltf(+.bin · 텍스처) · .png/.jpg/.webp · .ogg/.mp3/.wav 만 씁니다.
+        FBX · Blend 는 못 씁니다 — Blender 에서 glb 로 내보내 주세요. 그림은 낱장으로 끌어 넣어도 됩니다.
+        더 크면 저장소 lib/assets/user/<묶음 이름>/ 에 직접 올리세요(목록은 자동으로 다시 만듭니다).
+    validations:
+      required: true
+  - type: textarea
+    id: usage
+    attributes:
+      label: 쓰는 법
+      description: 크기 · 앞 방향 · 애니 이름 · 어디에 쓰면 좋은지 (선택)
+  - type: input
+    id: source
+    attributes:
+      label: 출처 · 라이선스
+      placeholder: 직접 제작 / CC0 (사이트 주소)
