@@ -12,6 +12,8 @@ export function createHero(ctx)
     const P = data.player;
     const obj = spawn('hero', { height: 1.8 });
     scene.add(obj);
+    // 푸른 망토 빛으로 물들여 베이지색 해골과 갈라 보이게
+    obj.traverse((o) => o.isMesh === true && o.material.color?.multiply(new THREE.Color(0x7d9cff)));
     const anim = animator(obj, clipsOf('heroAnims'));
     anim.play('Sword_Idle');
     // 등불: 플레이어 둘레만 따뜻하게 밝혀 어두운 마당에서 바로 찾게

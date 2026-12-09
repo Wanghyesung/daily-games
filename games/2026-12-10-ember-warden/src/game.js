@@ -227,7 +227,7 @@ export function createGame({ world, input, data, rng, ui })
         {
             highlight((s.pick + 1) % s.offer.length);
         }
-        if (input.wasPressed('Enter') === true || input.wasPressed('Space') === true)
+        if (input.wasPressed('Enter') === true)
         {
             choose(s.pick);
         }
