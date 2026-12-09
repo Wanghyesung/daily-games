@@ -16,6 +16,7 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: write
 
 concurrency:
   group: main-write
@@ -48,14 +49,23 @@ jobs:
 
       - run: node tools/assets-index.mjs
 
+      # 이슈로 받은 에셋은 봇 커밋이라 배포가 저절로 안 돈다 → 에셋이 바뀌었으면 publish 를 부른다 (저장소에 직접 올린 push 는 publish 가 스스로 돈다)
       - name: commit inbox · assets
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A inbox lib/assets
           if git diff --cached --quiet; then echo "inbox · 에셋 그대로"; exit 0; fi
           git commit -m "[Inbox] 기획 · QA · 에셋 동기화 (#${{ github.event.issue.number || 'manual' }})"
-          for i in 1 2 3; do git pull --rebase -q origin main && git push origin main && exit 0; sleep 5; done
+          for i in 1 2 3; do
+            if git pull --rebase -q origin main && git push origin main; then
+              if [ "${{ github.event_name }}" != "push" ] && git diff --name-only HEAD~1 HEAD | grep -q '^lib/assets/'; then gh workflow run publish.yml --ref main; fi
+              exit 0
+            fi
+            sleep 5
+          done
           exit 1
 
       # 커밋이 올라간 뒤에만 이슈를 닫는다 — 실패하면 이슈가 열린 채 남아 다음에 다시 받는다

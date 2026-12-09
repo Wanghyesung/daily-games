@@ -253,7 +253,8 @@ async function closeImported(issue)
             continue;
         }
         const notes = text.split('\n').filter((line) => /^- (파일|못 쓴|못 받은)/.test(line)).join('\n');
-        await api('POST', `/issues/${issue.number}/comments`, { body: `\`lib/assets/user/${ent.name}/\` 에 넣었습니다. 다음 아침 제작부터 씁니다.\n${notes}\n\n목록: https://github.com/${REPO}/blob/main/lib/assets/user/${ent.name}/LIST.md\n파일을 바꾸려면 이 이슈를 다시 열고 본문을 고치세요.` });
+        await api('POST', `/issues/${issue.number}/comments`, { body: `\`lib/assets/user/${ent.name}/\` 에 넣었습니다. 다음 아침 제작부터 씁니다.\n${notes}\n\n목록: https://github.com/${REPO}/blob/main/lib/assets/user/${ent.name}/LIST.md
+리소스 페이지: https://wanghyesung.github.io/daily-games/resources.html (배포 뒤 1~2분)\n파일을 바꾸려면 이 이슈를 다시 열고 본문을 고치세요.` });
         await api('PATCH', `/issues/${issue.number}`, { state: 'closed', state_reason: 'completed' });
         console.log(`#${issue.number} 닫음 → user/${ent.name}`);
         return;

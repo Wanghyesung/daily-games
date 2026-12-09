@@ -177,7 +177,7 @@
 | `node tools/check.mjs` | 목록 · 폴더 · 기획서 · QA 체크 항목 수 · 표지 · 코드 줄 수 · 외부 주소 · 크기 |
 | `node tools/smoke.mjs <id> [--cover]` | PC(1280×720)에서 열고 눌러 본다: 에러 · 빈 화면 · 넘침 · 외부 요청 · 테스트 고리. 스크린샷 `artifacts/`. `--cover` 면 `games/<id>/cover.jpg` |
 | `node tools/play.mjs <id> --seconds 60` | 자동 플레이 녹화. 몇 초마다 스크린샷 + `state()` → `artifacts/play/<id>/pc/` |
-| `node tools/assets-index.mjs` | `lib/assets/INDEX.md` · 묶음마다 `LIST.md`(모델 · 애니 · 소리 이름)를 다시 만든다 |
+| `node tools/assets-index.mjs` | `lib/assets/INDEX.md` · 묶음마다 `LIST.md`(모델 · 애니 · 소리 이름) · 쇼룸 리소스 페이지의 `catalog.json` 을 다시 만든다 |
 
 - 브라우저가 안 뜨면 `npm ci` 를 먼저 한다. WebGL 은 소프트웨어 GL(SwiftShader)로 돌아서 헤드리스에서는 느리다(초당 5~10장). 판정은 state · 스크린샷으로 한다.
 
@@ -191,6 +191,7 @@
   "summary": "대시로 무리 한가운데 파고들어 한 번에 베고 빠져나와라",
   "inspiredBy": [{ "name": "Hades", "why": "대시로 파고들어 베고 빠지는 손맛" }],
   "fromBrief": 12,
+  "stat": { "value": "10", "label": "웨이브" },
   "status": "new",
   "version": 1
 }
@@ -199,8 +200,9 @@
 - 조사 날: `"fromBrief": null`, `inspiredBy` 는 `{ "name", "url": "<Steam 상점 URL>", "score": "Steam 긍정 94% (12,345)" }` 이다.
 - status: `new`(QA 대기) · `refining`(고치기 · 다듬기 판이 QA 대기) · `promoted` · `archived`.
 - 고치기 · 다듬기는 `"updated": "<날짜>"`, QA 를 처리하면 `"feedbackSeen": "<inbox 의 updated 값>"` 을 넣는다.
+- `stat`: 쇼룸 카드에 크게 나오는 숫자 하나 — 게임의 규모를 `data.js` 의 실제 값으로 (예: 웨이브 10 · 보스 3 · 방 24). 없으면 공개 날짜가 나온다.
 
 ## 건드리지 않는 것
-- `tools/` · `.github/` · `.claude/` · `lib/` · `templates/` · `index.html` · `inbox/` · 지난 게임 폴더는 건드리지 않는다. 고치기 · 다듬기 날의 그 게임 폴더는 예외다.
+- `tools/` · `.github/` · `.claude/` · `lib/` · `templates/` · `index.html` · `resources.html` · `site/` · `inbox/` · 지난 게임 폴더는 건드리지 않는다. 고치기 · 다듬기 날의 그 게임 폴더는 예외다.
 - 도구가 고장 나서 오늘 게임을 올릴 수 없을 때만 최소로 고친다. 그때는 이유를 `QA.md` 와 마지막 답에 적는다.
 - 검사를 약하게 고쳐서 통과시키지 않는다.

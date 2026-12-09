@@ -2,7 +2,9 @@
 //   node tools/assets-index.mjs
 //   lib/assets/INDEX.md            묶음마다 한 줄 (무엇 · 개수 · 크기 · 미리보기 · 애니)
 //   lib/assets/<종류>/<묶음>/LIST.md  모델 · 소리 · 그림 이름, 애니 이름
+//   lib/assets/catalog.json        쇼룸 리소스 페이지가 읽는 파일 하나하나 (묶음 · 종류 · 용량 · 삼각형 · 애니 · 크레딧)
 //   혜성이 올린 에셋(lib/assets/user/<이름>/)은 맨 위에 둔다. 설명은 그 폴더의 info.md 첫 줄
+//   user/ 바로 아래 폴더 없이 올린 파일은 묶음 'user' 하나로 본다
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,6 +71,16 @@ function packs()
             out.push({ key: kind, dir });
             continue;
         }
+        if (kind === 'user')
+        {
+            const loose = fs.readdirSync(dir, { withFileTypes: true })
+                .filter((e) => e.isFile() === true && /^(README|LIST|INDEX|info)\.md$/i.test(e.name) === false)
+                .map((e) => path.join(dir, e.name));
+            if (loose.length > 0)
+            {
+                out.push({ key: kind, dir, files: loose });
+            }
+        }
         for (const ent of fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()))
         {
             out.push({ key: `${kind}/${ent.name}`, dir: path.join(dir, ent.name) });
@@ -79,6 +91,10 @@ function packs()
 
 function describe(pack)
 {
+    if (pack.key === 'user')
+    {
+        return '폴더 없이 올린 혜성 리소스';
+    }
     if (pack.key.startsWith('user/'))
     {
         const info = path.join(pack.dir, 'info.md');
@@ -98,26 +114,101 @@ const lines = [
     '|---|---|---|---|---|---|',
 ];
 
+// 삼각형 수: 메쉬를 쓰는 노드마다 프리미티브의 인덱스(없으면 정점) / 3
+function triangles(json)
+{
+    const meshTris = (json.meshes ?? []).map((mesh) => mesh.primitives.reduce((sum, prim) =>
+    {
+        if ((prim.mode ?? 4) !== 4)
+        {
+            return sum;
+        }
+        const acc = json.accessors?.[prim.indices ?? prim.attributes?.POSITION];
+        return sum + Math.floor((acc?.count ?? 0) / 3);
+    }, 0));
+    const used = (json.nodes ?? []).filter((n) => n.mesh !== undefined).map((n) => meshTris[n.mesh] ?? 0);
+    return (used.length > 0 ? used : meshTris).reduce((a, b) => a + b, 0);
+}
+
+// 묶음의 출처 · 라이선스 · 크레딧 문구 — License.txt 나 (혜성 에셋은) info.md 에서 읽는다
+function provenance(pack)
+{
+    if (pack.key === 'user' || pack.key.startsWith('user/'))
+    {
+        const infoFile = path.join(pack.dir, 'info.md');
+        const info = pack.key !== 'user' && fs.existsSync(infoFile) === true ? fs.readFileSync(infoFile, 'utf8') : '';
+        const pick = (label) => info.match(new RegExp(`^- ${label}: (.+)$`, 'm'))?.[1]?.trim() ?? null;
+        const issue = pick('이슈')?.match(/\((https?:\/\/[^)]+)\)/)?.[1] ?? null;
+        const license = pick('출처 · 라이선스');
+        return { source: '혜성', title: pack.key === 'user' ? '혜성 리소스' : pack.key.slice(5), license: license ?? '미기재', credit: license, url: issue, updated: pick('수정') };
+    }
+    const licFile = path.join(pack.dir, 'License.txt');
+    const text = fs.existsSync(licFile) === true ? fs.readFileSync(licFile, 'utf8') : '';
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '' && /^-+$/.test(l) === false);
+    const cc0 = /CC0|Creative Commons Zero/i.test(text) === true;
+    if (/Quaternius/i.test(text) === true)
+    {
+        const title = 'Universal Base Characters · Universal Animation Library';
+        return { source: 'Quaternius', title, license: cc0 ? 'CC0' : '확인 필요', credit: `${title} — Models by @Quaternius (quaternius.com), CC0 1.0`, url: 'https://quaternius.com', updated: null };
+    }
+    const title = lines[0] ?? pack.key;
+    const by = lines.find((l) => /^Created\/distributed by/i.test(l) === true) ?? 'Created/distributed by Kenney (www.kenney.nl)';
+    return { source: 'Kenney', title, license: cc0 ? 'CC0' : '확인 필요', credit: `${title} — ${by}, CC0 1.0`, url: 'https://www.kenney.nl', updated: null };
+}
+
+const catalog = { packs: [], items: [] };
+const fromLib = (file) => path.relative(LIB, file).split(path.sep).join('/');
+
 for (const pack of packs())
 {
-    const files = walk(pack.dir).filter((f) => /LIST\.md$|License\.txt$|info\.md$/i.test(f) === false);
+    const files = (pack.files ?? walk(pack.dir)).filter((f) => /LIST\.md$|License\.txt$|info\.md$|README\.md$/i.test(f) === false);
     const models = files.filter((f) => /\.(glb|gltf)$/i.test(f));
     const sounds = files.filter((f) => /\.(ogg|mp3|wav)$/i.test(f));
     const images = files.filter((f) => /\.(png|jpe?g|webp)$/i.test(f) && /[\\/]Textures[\\/]/.test(f) === false && /preview\.png$/i.test(f) === false);
     const bytes = files.reduce((a, f) => a + fs.statSync(f).size, 0);
+    catalog.bytes = (catalog.bytes ?? 0) + bytes;
     const animNames = new Set();
     const animated = [];
-    for (const f of models.filter((m) => m.toLowerCase().endsWith('.glb')))
+    const p = catalog.packs.length;
+    for (const f of models)
     {
-        const json = glbJson(f);
+        let json = null;
+        try
+        {
+            json = f.toLowerCase().endsWith('.glb') === true ? glbJson(f) : JSON.parse(fs.readFileSync(f, 'utf8'));
+        }
+        catch
+        {
+            json = null;
+        }
         const names = (json?.animations ?? []).map((a) => a.name);
+        const skinned = (json?.skins ?? []).length > 0;
         if (names.length > 0)
         {
-            animated.push(`${path.basename(f, '.glb')}${(json.skins ?? []).length > 0 ? '(뼈)' : ''}`);
+            animated.push(`${path.basename(f).replace(/\.(glb|gltf)$/i, '')}${skinned ? '(뼈)' : ''}`);
             names.forEach((n) => animNames.add(n));
         }
+        const item = { p, f: fromLib(f), k: 'model', b: fs.statSync(f).size, t: json !== null ? triangles(json) : 0 };
+        if (names.length > 0)
+        {
+            item.a = names;
+        }
+        if (skinned === true)
+        {
+            item.s = 1;
+        }
+        catalog.items.push(item);
+    }
+    for (const f of sounds)
+    {
+        catalog.items.push({ p, f: fromLib(f), k: 'sound', b: fs.statSync(f).size });
+    }
+    for (const f of images)
+    {
+        catalog.items.push({ p, f: fromLib(f), k: 'image', b: fs.statSync(f).size });
     }
     const preview = files.find((f) => /preview\.png$/i.test(f));
+    catalog.packs.push({ key: pack.key, about: describe(pack), ...provenance(pack), preview: preview !== undefined ? fromLib(preview) : null, bytes: 0 });
     const count = [models.length && `모델 ${models.length}`, sounds.length && `소리 ${sounds.length}`, images.length && `그림 ${images.length}`].filter(Boolean).join(' · ');
     lines.push(`| \`assets/${pack.key}\` | ${describe(pack)} | ${count} | ${(bytes / 1048576).toFixed(1)}MB | ${animated.length > 0 ? `${animated.length}개 파일 · ${animNames.size}종` : ''} | ${preview !== undefined ? `\`${rel(preview)}\`` : ''} |`);
 
@@ -139,7 +230,9 @@ for (const pack of packs())
         list.push('## 그림', images.map((f) => path.relative(pack.dir, f).split(path.sep).join('/')).join(', '), '');
     }
     fs.writeFileSync(path.join(pack.dir, 'LIST.md'), list.join('\n'));
+    catalog.packs[p].bytes = bytes;
 }
 
 fs.writeFileSync(path.join(LIB, 'INDEX.md'), `${lines.join('\n')}\n`);
-console.log(`lib/assets/INDEX.md — 묶음 ${lines.length - 7}개`);
+fs.writeFileSync(path.join(LIB, 'catalog.json'), `${JSON.stringify(catalog)}\n`);
+console.log(`lib/assets/INDEX.md — 묶음 ${lines.length - 7}개 · catalog.json 파일 ${catalog.items.length}개`);
