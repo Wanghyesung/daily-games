@@ -227,7 +227,7 @@ async function importIssue(issue)
         `# ${slug}`,
         what.split('\n')[0],
         '',
-        `- 출처 · 라이선스: ${field(fields, '출처') || '혜성 제공'}`,
+        `- 출처 · 라이선스: ${field(fields, '출처') || '혜성씨 제공'}`,
         `- 쓰는 법: ${field(fields, '쓰는') || '-'}`,
         `- 이슈: #${issue.number} (${issue.html_url})`,
         `- 수정: ${issue.updated_at}`,

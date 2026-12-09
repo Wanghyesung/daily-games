@@ -156,7 +156,7 @@ function renderPanel()
     const newRules = g.fromBrief !== undefined;
     if (tab === 'about')
     {
-        const origin = brief !== null ? el('a', { href: `${REPO}issues/${brief}`, target: '_blank', rel: 'noopener', text: `혜성 기획 #${brief}` }) : newRules === true ? 'Steam 인기작 조사' : '조사 (옛 규칙)';
+        const origin = brief !== null ? el('a', { href: `${REPO}issues/${brief}`, target: '_blank', rel: 'noopener', text: `혜성씨 기획 #${brief}` }) : newRules === true ? 'Steam 인기작 조사' : '조사 (옛 규칙)';
         const tags = g.tags ?? [...g.genre.split(/\s+/).filter((w) => w.length > 1).slice(0, 4), ...(g.inspiredBy ?? []).map((r) => r.name)];
         panel.replaceChildren(
             el('div', null, [
@@ -178,7 +178,7 @@ function renderPanel()
     {
         panel.replaceChildren(
             el('div', null, [
-                el('h4', { text: brief !== null ? '혜성 기획에 적힌 게임과 재미' : '참고한 게임 (평가 숫자)' }),
+                el('h4', { text: brief !== null ? '혜성씨 기획에 적힌 게임과 재미' : '참고한 게임 (평가 숫자)' }),
                 el('ul', { class: 'refs' }, (g.inspiredBy ?? []).map((r) => el('li', null, [
                     el('b', null, r.url !== undefined ? el('a', { href: r.url, target: '_blank', rel: 'noopener', text: r.name }) : r.name),
                     el('span', { text: r.why ?? r.score ?? '' }),

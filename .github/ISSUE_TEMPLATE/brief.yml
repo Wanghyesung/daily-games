@@ -42,7 +42,7 @@ body:
     id: assets
     attributes:
       label: 쓸 에셋
-      description: 올려 둔 혜성 에셋 묶음 이름(lib/assets/user/…) 또는 공용 묶음 이름. 비우면 알아서 고릅니다
+      description: 올려 둔 혜성씨 에셋 묶음 이름(lib/assets/user/…) 또는 공용 묶음 이름. 비우면 알아서 고릅니다
       placeholder: user/knight-set, kenney/graveyard-kit
   - type: textarea
     id: refs

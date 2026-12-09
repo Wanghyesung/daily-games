@@ -15,7 +15,7 @@ const KINDS = [
     ['sound', '효과음', (it) => it.k === 'sound'],
     ['fx', '파티클', (it) => it.k === 'image' && it.pack.key.startsWith('vfx/') === true],
     ['ui', 'UI 그림', (it) => it.k === 'image' && it.pack.key.startsWith('ui/') === true],
-    ['user', '내 리소스', (it) => it.pack.source === '혜성'],
+    ['user', '내 리소스', (it) => it.pack.source === '혜성씨'],
 ];
 // 한글로 찾으면 파일 이름의 영어 낱말로 바꿔 본다
 const KO = {
@@ -195,13 +195,13 @@ function licenseNode(pack)
     {
         return el('span', null, ['CC0 1.0 ', el('span', { class: 'badge ok', text: '출처 표기 의무 없음' })]);
     }
-    const [cls, label] = /^직접 제작/.test(pack.license) === true ? ['ok', '혜성 제작'] : /CC0/.test(pack.license) === true ? ['ok', '출처 표기 의무 없음'] : /CC-BY/i.test(pack.license) === true ? ['warn', '크레딧 필요'] : ['warn', '확인'];
+    const [cls, label] = /^직접 제작/.test(pack.license) === true ? ['ok', '혜성씨 제작'] : /CC0/.test(pack.license) === true ? ['ok', '출처 표기 의무 없음'] : /CC-BY/i.test(pack.license) === true ? ['warn', '크레딧 필요'] : ['warn', '확인'];
     return el('span', null, [pack.license, ' ', el('span', { class: `badge ${cls}`, text: label })]);
 }
 
 function sourceNode(pack)
 {
-    return pack.url !== null && pack.url !== undefined ? el('a', { href: pack.url, target: '_blank', rel: 'noopener', text: pack.source === '혜성' ? '혜성 (에셋 이슈)' : pack.source }) : pack.source;
+    return pack.url !== null && pack.url !== undefined ? el('a', { href: pack.url, target: '_blank', rel: 'noopener', text: pack.source === '혜성씨' ? '혜성씨 (에셋 이슈)' : pack.source }) : pack.source;
 }
 
 async function drawWave(src)
@@ -397,7 +397,7 @@ function renderBars()
 
 function renderMine()
 {
-    const mine = packs.filter((p) => p.source === '혜성');
+    const mine = packs.filter((p) => p.source === '혜성씨');
     $('mine').replaceChildren(...(mine.length > 0 ? mine.map((p) =>
     {
         const n = items.filter((it) => it.pack === p).length;

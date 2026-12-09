@@ -30,7 +30,7 @@ img { display: block; max-width: 100%; }
 
 /* ── 머리 ───────────────────────────────────────── */
 .site-head { position: sticky; top: 0; z-index: 50; height: var(--head-h); display: flex; align-items: stretch; background: #fffffff2; backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-.logo { display: flex; align-items: center; gap: 10px; padding: 0 28px; border-right: 1px solid var(--line); font-weight: 700; font-size: 13px; letter-spacing: 0.16em; white-space: nowrap; }
+.logo { display: flex; align-items: center; gap: 10px; padding: 0 28px; border-right: 1px solid var(--line); font-weight: 800; font-size: 15px; letter-spacing: -0.02em; white-space: nowrap; }
 .logo svg { width: 22px; height: 22px; color: var(--accent); }
 .logo .sun { animation: rise 3.2s ease-in-out infinite; transform-box: view-box; }
 @keyframes rise { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-1px); } }
@@ -69,7 +69,7 @@ img { display: block; max-width: 100%; }
 .hero h1 { margin: 0; font-size: clamp(48px, 6.4vw, 96px); line-height: 1.04; font-weight: 650; letter-spacing: -0.055em; }
 .hero h1 em { font-style: normal; color: var(--accent); }
 .hero-side { background: var(--paper); border-left: 1px solid var(--line); padding: 28px 40px 44px; display: flex; flex-direction: column; }
-.crumb { font-weight: 700; font-size: 14px; letter-spacing: 0.12em; }
+.crumb { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
 .crumb .slash { color: var(--accent); margin: 0 6px; }
 .crumb .typed { letter-spacing: 0.02em; }
 .crumb .caret { display: inline-block; width: 9px; height: 2px; background: var(--accent); margin-left: 2px; vertical-align: -2px; animation: blink 1s steps(1) infinite; }

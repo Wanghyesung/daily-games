@@ -74,7 +74,7 @@ function header(page)
 {
     const nav = [['games', '게임', 'index.html'], ['resources', '리소스', 'resources.html'], ['flow', '작업 흐름', 'index.html#flow'], ['qa', 'QA', LINKS.qa]];
     return el('header', { class: 'site-head' }, [
-        el('a', { class: 'logo', href: 'index.html', html: `${LOGO}<span>DAILY GAMES</span>`, 'aria-label': 'Daily Games 처음으로' }),
+        el('a', { class: 'logo', href: 'index.html', html: `${LOGO}<span>왕혜성 게임 스튜디오</span>`, 'aria-label': '왕혜성 게임 스튜디오 처음으로' }),
         el('nav', { class: 'nav', 'aria-label': '주 메뉴' }, nav.map(([key, label, href]) => el('a', {
             href,
             text: label,
@@ -97,8 +97,8 @@ function footer()
     ]);
     return el('footer', { class: 'site-foot' }, el('div', { class: 'wrap' }, [
         el('div', null, [
-            el('a', { class: 'logo', href: 'index.html', html: `${LOGO}<span>DAILY GAMES</span>` }),
-            el('small', { text: '매일 새벽 5시 PC 게임 초안을 만들어 8시 전에 올립니다. 재미 · 손맛 · 승격은 혜성 QA 로 정합니다.' }),
+            el('a', { class: 'logo', href: 'index.html', html: `${LOGO}<span>왕혜성 게임 스튜디오</span>` }),
+            el('small', { text: '매일 새벽 5시 PC 게임 초안을 만들어 8시 전에 올립니다. 재미 · 손맛 · 승격은 혜성씨 QA 로 정합니다.' }),
         ]),
         col('게임', [['전체 게임', 'index.html#all'], ['QA 목록', LINKS.qa], ['기획 보내기', LINKS.brief]]),
         col('리소스', [['리소스 라이브러리', 'resources.html'], ['내 리소스 넣기', 'resources.html#upload'], ['에셋 목록 (INDEX.md)', LINKS.index]]),
@@ -106,7 +106,7 @@ function footer()
     ]));
 }
 
-// "DAILY GAMES / 기획_" — 단어를 한 글자씩 쓰고 지운다
+// "왕혜성 게임 스튜디오 / 기획_" — 단어를 한 글자씩 쓰고 지운다
 export function typeLoop(node, words)
 {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches === true)

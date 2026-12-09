@@ -97,7 +97,7 @@ function describe(pack)
 {
     if (pack.key === 'user')
     {
-        return '폴더 없이 올린 혜성 리소스';
+        return '폴더 없이 올린 혜성씨 리소스';
     }
     if (pack.key.startsWith('user/'))
     {
@@ -144,7 +144,7 @@ function provenance(pack)
         const pick = (label) => info.match(new RegExp(`^- ${label}: (.+)$`, 'm'))?.[1]?.trim() ?? null;
         const issue = pick('이슈')?.match(/\((https?:\/\/[^)]+)\)/)?.[1] ?? null;
         const license = pick('출처 · 라이선스');
-        return { source: '혜성', title: pack.key === 'user' ? '혜성 리소스' : pack.key.slice(5), license: license ?? '미기재', credit: license, url: issue, updated: pick('수정') };
+        return { source: '혜성씨', title: pack.key === 'user' ? '혜성씨 리소스' : pack.key.slice(5), license: license ?? '미기재', credit: license, url: issue, updated: pick('수정') };
     }
     const licFile = path.join(pack.dir, 'License.txt');
     const text = fs.existsSync(licFile) === true ? fs.readFileSync(licFile, 'utf8') : '';
