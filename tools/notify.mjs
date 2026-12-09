@@ -62,6 +62,8 @@ function gamesAt(ref)
 }
 
 const playUrl = (g) => `${PAGE_URL}games/${g.id}/`;
+// 다듬기의 '바뀐 기록' 이 있는 문서: spec.md, 없으면 옛 팀 체계의 design.md
+const changesDoc = (g) => (fs.existsSync(path.join(ROOT, 'games', g.id, 'team', 'spec.md')) === true ? 'spec.md' : 'design.md');
 const scoreLine = (g) => (g.scores === undefined ? '' : `재미 카드: 다시 ${g.scores.again} · 이해 ${g.scores.clarity} · 손맛 ${g.scores.feel} · 깊이 ${g.scores.depth} · 보기 ${g.scores.look}`);
 const refLine = (g) => (g.inspiredBy ?? []).map((s) => `${s.name} (${s.score})`).join(', ');
 
@@ -123,7 +125,7 @@ async function ensureFeedbackIssue(g, existing, isRefine)
     if (isRefine === true)
     {
         await gh('PATCH', `/issues/${found.number}`, { state: 'open', body: feedbackBody(g) });
-        await gh('POST', `/issues/${found.number}/comments`, { body: `v${g.version} 개선판이 올라왔습니다: ${playUrl(g)}\n\n${scoreLine(g)}\n바뀐 점은 [design.md](https://github.com/${REPO}/blob/main/games/${g.id}/team/design.md) 의 '바뀐 기록'에 있습니다.` });
+        await gh('POST', `/issues/${found.number}/comments`, { body: `v${g.version} 개선판이 올라왔습니다: ${playUrl(g)}\n\n${scoreLine(g)}\n바뀐 점은 [${changesDoc(g)}](https://github.com/${REPO}/blob/main/games/${g.id}/team/${changesDoc(g)}) 의 '바뀐 기록'에 있습니다.` });
         found.state = 'open';
     }
     return found;

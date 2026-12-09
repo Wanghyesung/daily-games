@@ -7,10 +7,13 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GAMES_DIR = path.join(ROOT, 'games');
 const MAX_BYTES = 5 * 1024 * 1024;
-const TEAM_SINCE = '2026-12-08';   // 이날부터 만든 게임은 팀 파일이 있어야 한다
+const TEAM_SINCE = '2026-12-08';   // 이날부터 RULES_SINCE 전까지 만든 게임: 여러 팀 체계의 팀 파일
 const TEAM_FILES = ['plan.md', 'research.md', 'design.md', 'style.md', 'balance.md', 'qa.md', 'playtest.md', 'playtest.json', 'tickets.md'];
-const RULES_SINCE = '2026-12-10';  // 이날부터 만든 게임은 판정 규칙(team/sim/judge.mjs)이 있고 팀 문서가 줄 수 상한 안이어야 한다
-const DOC_CAPS = { 'research.md': 30, 'design.md': 120, 'style.md': 60, 'balance.md': 40, 'qa.md': 30 };   // 각 에이전트 파일의 상한
+const RULES_SINCE = '2026-12-10';  // 이날부터 만든 게임: 제작 하나 + 비평 — spec · 재미 카드 · 줄 수 상한 · Steam 참고
+const SPEC_FILES = ['spec.md', 'playtest.md', 'playtest.json'];
+const SPEC_MAX_LINES = 60;         // team/spec.md, 빈 줄 빼고
+const SRC_FILE_MAX_LINES = 400;    // src/ 의 .js 하나
+const SRC_TOTAL_MAX_LINES = 1500;  // src/ 의 .js 합
 const STATUSES = ['new', 'refining', 'promoted', 'archived'];
 const SCORE_KEYS = ['again', 'clarity', 'feel', 'depth', 'look'];
 const ID_RE = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -61,6 +64,56 @@ function walk(dir, skip = new Set())
         }
     }
     return out;
+}
+
+function countLines(file, { skipBlank = false } = {})
+{
+    const lines = fs.readFileSync(file, 'utf8').trimEnd().split('\n');
+    return skipBlank === true ? lines.filter((line) => line.trim() !== '').length : lines.length;
+}
+
+// 제작 하나 + 비평 체계의 게임: spec 하나 · 재미 카드 · 숫자는 data.js · 코드 줄 수 상한
+function checkSpecGame(game, dir)
+{
+    for (const need of SPEC_FILES)
+    {
+        if (fs.existsSync(path.join(dir, 'team', need)) === false)
+        {
+            fail(`games/${game.id}/team/${need} 가 없다 — 아침 순서(CLAUDE.md)를 건너뛰었다`);
+        }
+    }
+    const spec = path.join(dir, 'team', 'spec.md');
+    if (fs.existsSync(spec) === true)
+    {
+        const lines = countLines(spec, { skipBlank: true });
+        if (lines > SPEC_MAX_LINES)
+        {
+            fail(`games/${game.id}/team/spec.md 가 빈 줄 빼고 ${lines}줄이다 — ${SPEC_MAX_LINES}줄 이하로 줄인다`);
+        }
+    }
+    if (fs.existsSync(path.join(dir, 'data.js')) === false)
+    {
+        fail(`games/${game.id}/data.js 가 없다 — 숫자는 data.js 에 모은다`);
+    }
+    const src = path.join(dir, 'src');
+    if (fs.existsSync(src) === false)
+    {
+        return;
+    }
+    let total = 0;
+    for (const file of walk(src).filter((f) => f.endsWith('.js')))
+    {
+        const lines = countLines(file);
+        total += lines;
+        if (lines > SRC_FILE_MAX_LINES)
+        {
+            fail(`${path.relative(ROOT, file).split(path.sep).join('/')} 가 ${lines}줄이다 — 파일 하나 ${SRC_FILE_MAX_LINES}줄 이하로 역할별로 나눈다`);
+        }
+    }
+    if (total > SRC_TOTAL_MAX_LINES)
+    {
+        fail(`games/${game.id}/src/ 의 .js 가 합쳐 ${total}줄이다 — ${SRC_TOTAL_MAX_LINES}줄 이하로 줄인다(재미 가설에 닿지 않는 것 · 장식부터 뺀다)`);
+    }
 }
 
 function checkEntry(game, index, seen)
@@ -152,7 +205,11 @@ function checkEntry(game, index, seen)
         }
     }
 
-    if ((game.date ?? '') >= TEAM_SINCE)
+    if ((game.date ?? '') >= RULES_SINCE)
+    {
+        checkSpecGame(game, dir);
+    }
+    else if ((game.date ?? '') >= TEAM_SINCE)
     {
         for (const need of TEAM_FILES)
         {
@@ -161,33 +218,16 @@ function checkEntry(game, index, seen)
                 fail(`games/${game.id}/team/${need} 가 없다 — 팀 순서(CLAUDE.md)를 건너뛰었다`);
             }
         }
-        if ((game.date ?? '') >= RULES_SINCE)
-        {
-            if (fs.existsSync(path.join(dir, 'team', 'sim', 'judge.mjs')) === false)
-            {
-                fail(`games/${game.id}/team/sim/judge.mjs 가 없다 — 밸런스팀의 판정 규칙(CLAUDE.md 4-4)`);
-            }
-            for (const [doc, cap] of Object.entries(DOC_CAPS))
-            {
-                const file = path.join(dir, 'team', doc);
-                if (fs.existsSync(file) === false)
-                {
-                    continue;
-                }
-                const lines = fs.readFileSync(file, 'utf8').trimEnd().split('\n').length;
-                if (lines > cap)
-                {
-                    fail(`games/${game.id}/team/${doc} 가 ${lines}줄이다 — ${cap}줄 이하로 줄인다(다음 팀이 매번 다 읽는다)`);
-                }
-            }
-        }
         for (const need of ['data.js', 'src/core'])
         {
             if (fs.existsSync(path.join(dir, need)) === false)
             {
-                fail(`games/${game.id}/${need} 가 없다 — 숫자는 data.js(밸런스), 규칙은 src/core(개발)`);
+                fail(`games/${game.id}/${need} 가 없다 — 숫자는 data.js, 규칙은 src/core`);
             }
         }
+    }
+    if ((game.date ?? '') >= TEAM_SINCE)
+    {
         if (game.scores === undefined)
         {
             fail(`${where}: scores 가 없다 — team/playtest.json 의 점수를 옮긴다`);
