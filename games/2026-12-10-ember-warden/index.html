@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>게임 제목</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "../../lib/three/three.module.js", "three/addons/": "../../lib/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="panel left">
+    <div class="label">체력</div>
+    <div class="meter"><i id="hp"></i></div>
+    <div class="label small" id="wave">1 웨이브</div>
+  </div>
+  <div class="panel right"><div class="label">점수</div><div id="score" class="big">0</div></div>
+  <div id="help">WASD 이동 · 마우스 조준 · 왼쪽 클릭 공격 · Esc 일시정지 · M 소리</div>
+</div>
+
+<div id="screen" class="screen">
+  <div class="card">
+    <h1 id="title">게임 제목</h1>
+    <p id="sub">한 줄 소개</p>
+    <button id="go" type="button">시작 <kbd>Enter</kbd></button>
+    <p id="best" class="small"></p>
+  </div>
+</div>
+
+<div id="loading" class="screen"><div class="card"><p>불러오는 중 <span id="pct">0</span>%</p></div></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
