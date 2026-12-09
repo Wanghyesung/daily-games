@@ -157,18 +157,24 @@ function checkEntry(game, index, seen)
     }
     else
     {
-        // 새 체계의 참고 게임은 혜성 기획에서 온다: 이름 · 혜성이 재밌다고 한 부분(why)만 있으면 된다
-        const keys = (game.date ?? '') >= RULES_SINCE ? ['name', 'why'] : ['name', 'url', 'score'];
+        // 기획 날: 혜성 기획의 게임 — 이름 · 혜성이 재밌다고 한 부분(why). 조사 날 · 옛 게임: 이름 · 출처 · 평 숫자
+        const fromBrief = (game.date ?? '') >= RULES_SINCE && Number.isInteger(game.fromBrief) === true;
+        const keys = fromBrief === true ? ['name', 'why'] : ['name', 'url', 'score'];
         game.inspiredBy.forEach((src, i) =>
         {
             for (const key of keys)
             {
                 if (typeof src[key] !== 'string' || src[key].trim() === '')
                 {
-                    fail(`${where}.inspiredBy[${i}]: '${key}' 가 비었다 (평이 좋다는 숫자와 출처가 있어야 한다)`);
+                    fail(`${where}.inspiredBy[${i}]: '${key}' 가 비었다 (${fromBrief === true ? '혜성이 말한 재미' : '평이 좋다는 숫자와 출처'}가 있어야 한다)`);
                 }
             }
         });
+        const steam = /^https:\/\/store\.steampowered\.com\/app\/\d+/;
+        if ((game.date ?? '') >= RULES_SINCE && fromBrief === false && game.inspiredBy.some((src) => steam.test(src.url ?? '')) === false)
+        {
+            fail(`${where}: 조사로 만든 게임인데 inspiredBy 에 Steam 상점 페이지(store.steampowered.com/app/…)가 없다`);
+        }
     }
 
     if (game.status !== undefined && STATUSES.includes(game.status) === false)
@@ -183,9 +189,9 @@ function checkEntry(game, index, seen)
     {
         fail(`${where}: fromIdea 는 옛 아이디어 이슈 번호(정수)`);
     }
-    if ((game.date ?? '') >= RULES_SINCE && Number.isInteger(game.fromBrief) === false)
+    if ((game.date ?? '') >= RULES_SINCE && game.fromBrief !== null && Number.isInteger(game.fromBrief) === false)
     {
-        fail(`${where}: fromBrief 가 없다 — 새 게임은 혜성 기획 이슈(번호)에서만 만든다`);
+        fail(`${where}: fromBrief 는 기획 이슈 번호(정수), 조사로 만들었으면 null`);
     }
     if (game.scores !== undefined)
     {

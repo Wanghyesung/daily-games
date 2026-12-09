@@ -28,6 +28,26 @@ async function api(url)
     return res.json();
 }
 
+async function post(url, body)
+{
+    const res = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (res.ok === false)
+    {
+        throw new Error(`GitHub ${res.status} POST ${url}: ${await res.text()}`);
+    }
+    return res.json();
+}
+
+// 기획은 하루에 하나, 들어온 순서대로 만든다 — k 번째(0부터) 기획의 제작 날짜(한국 시각 새벽 5시 예약 작업)
+const RESERVE_MARK = '제작 예정:';
+function runDay(k)
+{
+    const kst = new Date(Date.now() + 9 * 3600 * 1000);
+    const day = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()));
+    day.setUTCDate(day.getUTCDate() + (kst.getUTCHours() >= 5 ? 1 : 0) + k);
+    return `${day.getUTCMonth() + 1}월 ${day.getUTCDate()}일(${'일월화수목금토'[day.getUTCDay()]})`;
+}
+
 async function listAll(url)
 {
     const out = [];
@@ -91,6 +111,7 @@ for (const sub of ['briefs', 'feedback'])
 const issues = (await listAll(`${API}/issues?state=open`)).filter((i) => i.pull_request === undefined);
 let briefCount = 0;
 let feedbackCount = 0;
+const briefs = [];
 
 for (const issue of issues)
 {
@@ -98,7 +119,9 @@ for (const issue of issues)
     {
         const dir = path.join(INBOX, 'briefs', String(issue.number));
         const body = await localizeImages(issue.body ?? '', dir, 'ref');
-        const comments = (await listAll(issue.comments_url)).filter(byOwner);
+        const all = await listAll(issue.comments_url);
+        const comments = all.filter(byOwner);
+        briefs.push({ issue, reserved: all.some((c) => byOwner(c) === false && (c.body ?? '').includes(RESERVE_MARK)) });
         const lines = [];
         const images = [...body.images];
         for (const c of comments)
@@ -148,6 +171,21 @@ for (const issue of issues)
             `## 혜성 댓글 (오래된 순)\n${lines.join('\n')}\n`);
         ++feedbackCount;
     }
+}
+
+// 새 기획 이슈에 제작 날짜를 한 번 단다 (앞에 기다리는 기획 수만큼 뒤로). 기획이 오늘 할 일 중 맨 앞이라 날짜가 정해진다
+briefs.sort((a, b) => a.issue.number - b.issue.number);
+for (const [k, { issue, reserved }] of briefs.entries())
+{
+    if (reserved === true || process.env.GITHUB_ACTIONS !== 'true')
+    {
+        continue;
+    }
+    await post(`${API}/issues/${issue.number}/comments`, {
+        body: `📅 **${RESERVE_MARK} ${runDay(k)} 새벽 5시** — 아침 8시 전에 [쇼룸](https://wanghyesung.github.io/daily-games/)에 올라옵니다.\n` +
+            `${k === 0 ? '바로 다음 차례입니다.' : `앞에 기다리는 기획이 ${k}개 있습니다.`} 그 전에 본문을 고치면 고친 내용으로 만듭니다.`,
+    });
+    console.log(`기획 #${issue.number} 예약: ${runDay(k)}`);
 }
 
 console.log(`inbox: 기획 ${briefCount}개 · QA ${feedbackCount}개`);
