@@ -339,7 +339,6 @@ fetch('games.json', { cache: 'no-store' })
     {
         games = list;
         const count = (keys) => String(games.filter((g) => keys.includes(g.status ?? 'new')).length);
-        $('count').textContent = String(games.length);
         $('st-all').textContent = String(games.length);
         $('st-qa').textContent = count(['new', 'refining']);
         $('st-pro').textContent = count(['promoted']);
