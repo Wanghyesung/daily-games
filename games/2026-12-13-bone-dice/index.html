@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뼈주사위 선술집</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "../../lib/three/three.module.js", "three/addons/": "../../lib/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="panel left">
+    <div class="label" id="wave">문가 탁자 1/7</div>
+    <div class="small" id="twist">규칙 없음</div>
+    <div class="meter"><i id="goal"></i></div>
+    <div class="label" id="goaltext">0 / 100</div>
+  </div>
+  <div class="panel right"><div class="label">점수</div><div id="score" class="big">0</div><div class="label">동전 <b id="coins">0</b></div></div>
+  <div id="charms"></div>
+  <div id="bottom">
+    <div id="preview">-</div>
+    <div id="counts">잔 4 · 다시 굴림 2</div>
+  </div>
+  <div id="banner" class="hidden"></div>
+  <div id="shop" class="hidden">
+    <h2>상점 <span class="small">동전 <b id="shopcoins">0</b></span></h2>
+    <div id="offers"></div>
+    <div class="row"><button id="refresh" type="button">새로 고침 <kbd>R</kbd></button><button id="next" type="button">다음 탁자 <kbd>Enter</kbd></button></div>
+  </div>
+  <div id="help">클릭 · 1~5 붙잡기 · Space 다시 굴리기 · Enter 적기 · Esc 일시정지 · M 소리</div>
+</div>
+
+<div id="screen" class="screen">
+  <div class="card">
+    <h1 id="title">뼈주사위 선술집</h1>
+    <p id="sub">한 줄 소개</p>
+    <button id="go" type="button">시작 <kbd>Enter</kbd></button>
+    <p id="best" class="small"></p>
+  </div>
+</div>
+
+<div id="loading" class="screen"><div class="card"><p>불러오는 중 <span id="pct">0</span>%</p></div></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
