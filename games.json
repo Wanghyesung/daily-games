@@ -17,8 +17,9 @@
       "value": "7",
       "label": "마당"
     },
-    "status": "new",
-    "version": 1
+    "status": "archived",
+    "version": 1,
+    "feedbackSeen": "2026-12-10T01:19:06Z"
   },
   {
     "id": "2026-12-09-dusk-glider",
