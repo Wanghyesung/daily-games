@@ -1,5 +1,26 @@
 [
   {
+    "id": "2026-12-13-bone-dice",
+    "title": "뼈주사위 선술집",
+    "date": "2026-12-13",
+    "genre": "주사위 빌더 로그라이트",
+    "summary": "주사위 다섯 개를 붙잡고 다시 굴려 족보를 맞추고, 부적과 새긴 면으로 일곱 탁자의 목표를 넘겨라",
+    "inspiredBy": [
+      {
+        "name": "Balatro",
+        "url": "https://store.steampowered.com/app/2379780/Balatro/",
+        "score": "Steam 긍정 98% (영어 리뷰 106,428)"
+      }
+    ],
+    "fromBrief": null,
+    "stat": {
+      "value": "7",
+      "label": "탁자"
+    },
+    "status": "new",
+    "version": 1
+  },
+  {
     "id": "2026-12-10-ember-warden",
     "title": "잿불 묘지기",
     "date": "2026-12-10",
