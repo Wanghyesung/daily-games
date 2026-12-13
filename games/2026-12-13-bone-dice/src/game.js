@@ -1,297 +1,449 @@
-// 기능 : 게임 내용 — 이 파일을 오늘 게임으로 바꾼다 (예시: 쿼터뷰 들판에서 몰려오는 좀비를 베는 한 판)
-//   숫자는 data.js, 모델 · 소리 이름은 lib/assets/INDEX.md · LIST.md
+// 기능 : 게임 흐름 — 선술집 탁자 · 던짐 → 붙잡기 · 다시 굴리기 → 적기(점수 세기) → 목표 넘김 → 상점 → 다음 탁자
+//   점수 규칙은 rules.js, 주사위 그림 · 굴림은 dice.js, 화면 글은 hud.js
 import * as THREE from 'three';
 import { spawn, clipsOf, animator, flash } from './engine/assets.js';
-import { groundPoint } from './engine/world.js';
 import { play } from './engine/sfx.js';
 import { createParticles, floatText, groundRing } from './engine/fx.js';
+import { newDie, evaluate, carve, shopOffers, planTwists } from './rules.js';
+import { createDieMesh, refreshDie, startRoll, startSlide, stepDie, isMoving } from './dice.js';
+import { createHud } from './hud.js';
 
 export const INFO = {
-    title: '시작 틀',
-    sub: '몰려오는 좀비를 베어 넘겨라',
-    help: 'WASD 이동 · 마우스 조준 · 왼쪽 클릭 베기 · Esc 일시정지 · M 소리',
-    world: { sky: 0x9cc3d8, fog: [26, 58], offset: [0, 15, 12] },
+    title: '뼈주사위 선술집',
+    sub: '주사위 다섯 개를 붙잡고 다시 굴려 족보를 맞추고, 부적과 새긴 면으로 일곱 탁자의 목표를 넘겨라',
+    help: '클릭 · 1~5 붙잡기 · Space 다시 굴리기 · Enter 적기 · 상점: 1~3 사기 · R 새로 고침 · Enter 다음 · Esc · M 소리',
+    world: { sky: 0x1a120c, fog: [16, 34], offset: [0, 10.5, 7.2], bloom: 0.35, shadowSize: 10 },
 };
 
-// lib/assets 기준 경로
 export const MODELS = {
-    hero: 'quaternius/ubc-male.glb',
-    heroAnims: 'quaternius/ual-animations.glb',
-    zombie: 'kenney/mini-characters/character-zombie.glb',
-    runner: 'kenney/mini-characters/character-raider.glb',
-    tree: 'kenney/nature-kit/tree_oak.glb',
-    pine: 'kenney/nature-kit/tree_pineRoundC.glb',
-    rock: 'kenney/nature-kit/rock_largeA.glb',
-    bush: 'kenney/nature-kit/plant_bush.glb',
-    grass: 'kenney/nature-kit/grass_large.glb',
-    stone: 'kenney/nature-kit/rock_smallA.glb',
+    keeper: 'kenney/graveyard-kit/character-skeleton.glb',
+    candles: 'kenney/graveyard-kit/candle-multiple.glb',
+    barrel: 'kenney/mini-dungeon/barrel.glb',
+    chest: 'kenney/mini-dungeon/chest.glb',
+    chair: 'kenney/mini-dungeon/chair.glb',
+    coin: 'kenney/mini-dungeon/coin.glb',
+    column: 'kenney/mini-dungeon/column.glb',
 };
 
 export const SOUNDS = {
-    swing: ['audio/rpg-audio/knifeSlice.ogg', 'audio/rpg-audio/drawKnife1.ogg'],
-    hit: ['audio/impact-sounds/impactGeneric_light_000.ogg', 'audio/impact-sounds/impactGeneric_light_001.ogg', 'audio/impact-sounds/impactGeneric_light_002.ogg'],
-    hurt: 'audio/impact-sounds/impactMetal_heavy_000.ogg',
-    wave: 'audio/interface-sounds/confirmation_001.ogg',
+    clack: ['audio/impact-sounds/impactWood_light_000.ogg', 'audio/impact-sounds/impactWood_light_001.ogg', 'audio/impact-sounds/impactWood_light_002.ogg', 'audio/impact-sounds/impactWood_light_003.ogg'],
+    shake: ['audio/rpg-audio/cloth1.ogg', 'audio/rpg-audio/cloth3.ogg'],
+    hold: 'audio/interface-sounds/select_002.ogg',
+    release: 'audio/interface-sounds/select_005.ogg',
+    tick: ['audio/interface-sounds/tick_001.ogg', 'audio/interface-sounds/tick_002.ogg'],
+    coins: ['audio/rpg-audio/handleCoins.ogg', 'audio/rpg-audio/handleCoins2.ogg'],
+    clear: 'audio/interface-sounds/confirmation_002.ogg',
+    fail: 'audio/interface-sounds/error_006.ogg',
+    deny: 'audio/interface-sounds/error_002.ogg',
+    buy: 'audio/interface-sounds/confirmation_001.ogg',
+    big: 'audio/impact-sounds/impactBell_heavy_000.ogg',
 };
 
-const ARENA = 22;   // 반지름(m)
+const KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
 
 export function createGame({ world, input, data, rng, ui })
 {
     const { scene, camera } = world;
-    const P = data.player;
+    const R = data.rules;
+    const F = data.feel;
     const fx = createParticles(scene);
+    const hud = createHud(data);
+    const half = F.dieSize / 2;
 
-    // 무대: 땅 + 둘레의 나무 · 바위 (예쁨보다 읽힘: 땅은 한 색, 적은 어둡고 플레이어는 밝게)
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(ARENA + 14, 64), new THREE.MeshStandardMaterial({ color: 0x5f8f4a, roughness: 1 }));
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
-    const decoRng = Math.random;
-    for (let i = 0; i < 70; ++i)
+    // ── 무대: 펠트 탁자 · 나무 테두리 · 바닥 · 촛불 · 소품 · 주인장
+    const felt = new THREE.Mesh(new THREE.PlaneGeometry(10, 6.6), new THREE.MeshStandardMaterial({ color: 0x1f5a3a, roughness: 1 }));
+    felt.rotation.x = -Math.PI / 2;
+    felt.position.z = 0.2;
+    felt.receiveShadow = true;
+    scene.add(felt);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x5a3820, roughness: 0.8 });
+    for (const [w, d, x, z] of [[10.8, 0.4, 0, -3.3], [10.8, 0.4, 0, 3.7], [0.4, 7.4, -5.2, 0.2], [0.4, 7.4, 5.2, 0.2]])
     {
-        const key = ['tree', 'pine', 'rock', 'bush'][i % 4];
-        const a = (i / 70) * Math.PI * 2 + decoRng() * 0.2;
-        const r = ARENA + 1 + decoRng() * 9;
-        const deco = spawn(key, { height: { tree: 5, pine: 6, rock: 1.6, bush: 1.1 }[key] * (0.8 + decoRng() * 0.5) });
-        deco.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-        deco.rotation.y = decoRng() * Math.PI * 2;
-        scene.add(deco);
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(w, 0.35, d), wood);
+        rim.position.set(x, 0.1, z);
+        rim.castShadow = true;
+        rim.receiveShadow = true;
+        scene.add(rim);
     }
-    // 안쪽은 발에 걸리지 않는 풀 · 돌만 (움직임이 보이게 바닥에 기준점을 준다)
-    for (let i = 0; i < 90; ++i)
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -2.2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    const keepRow = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.3), new THREE.MeshStandardMaterial({ color: 0x173f2a, roughness: 1 }));
+    keepRow.rotation.x = -Math.PI / 2;
+    keepRow.position.set(0, 0.01, 2.65);
+    scene.add(keepRow);
+    for (const [key, h, x, y, z, ry] of [['candles', 0.7, -4.4, 0, -2.6, 0], ['candles', 0.7, 4.4, 0, -2.6, 1],
+        ['barrel', 1.6, -7.5, -2.2, -4, 0], ['barrel', 1.6, -8.6, -2.2, -2.6, 1], ['chest', 1.0, 7.6, -2.2, -3.6, -0.6], ['chair', 2.0, 7.2, -2.2, -1.6, -1.4],
+        ['column', 6, -9, -2.2, -6, 0], ['column', 6, 9, -2.2, -6, 0]])
     {
-        const key = i % 5 === 0 ? 'stone' : 'grass';
-        const deco = spawn(key, { height: key === 'stone' ? 0.25 : 0.45, shadow: false });
-        const a = decoRng() * Math.PI * 2;
-        const r = Math.sqrt(decoRng()) * ARENA;
-        deco.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-        deco.rotation.y = decoRng() * Math.PI * 2;
-        scene.add(deco);
+        const o = spawn(key, { height: h });
+        o.position.set(x, y, z);
+        o.rotation.y = ry;
+        scene.add(o);
     }
-
-    const hero = spawn('hero', { height: 1.8 });
-    scene.add(hero);
-    const heroAnim = animator(hero, clipsOf('heroAnims'));
-    heroAnim.play('Sword_Idle');
-    const aim = groundRing(scene, { radius: 0.45, color: 0xffe08a, opacity: 0.8 });
-    const reach = groundRing(scene, { radius: P.attackRange, color: 0xffffff, opacity: 0.12 });
-
-    const enemies = [];
-    const aimPoint = new THREE.Vector3();
-    const s = { score: 0, hp: P.hp, alive: true, waveIndex: 0, toSpawn: 0, spawnTimer: 0, cooldown: 0, swing: -1, hurtTimer: 0, deadTimer: 0, hpScale: 1 };
-
-    function clearEnemies()
+    for (const x of [-4.4, 4.4])
     {
-        enemies.forEach((e) => scene.remove(e.obj));
-        enemies.length = 0;
+        const light = new THREE.PointLight(0xffa64d, 6, 9, 1.6);
+        light.position.set(x, 1.2, -2.6);
+        scene.add(light);
     }
+    const keeper = spawn('keeper', { height: 2.3 });
+    keeper.position.set(0, -1.3, -4.6);
+    scene.add(keeper);
+    const keeperAnim = animator(keeper, clipsOf('keeper'));
+    keeperAnim.play('idle');
+    const coinPile = new THREE.Group();
+    coinPile.position.set(-4.4, 0, 3.0);
+    scene.add(coinPile);
 
-    function startWave(index)
+    // ── 주사위
+    let dice = [];
+    const meshes = [];
+    const rings = [];
+    for (let i = 0; i < R.dice; ++i)
     {
-        const rows = data.waves;
-        const row = rows[index % rows.length];
-        s.waveIndex = index;
-        s.hpScale = row.hpScale * (1 + Math.floor(index / rows.length) * 0.5);
-        s.toSpawn = row.count;
-        s.spawnTimer = 0.5;
-        s.waveRow = row;
-        ui.wave(`${index + 1} 웨이브`);
-        play('wave', { volume: 0.5 });
+        const m = createDieMesh(newDie(), F.dieSize, data.faces);
+        m.position.set(holdSpot(i).x, half, 2.65);
+        scene.add(m);
+        meshes.push(m);
+        const ring = groundRing(scene, { radius: 0.72, color: 0x7fe0c0, opacity: 0.75 });
+        ring.visible = false;
+        rings.push(ring);
     }
+    const ray = new THREE.Raycaster();
+    const focus = new THREE.Vector3(0, 0, 0.6);
 
-    function spawnEnemy(row)
-    {
-        const def = data.enemies[row.enemy];
-        const obj = spawn(def.model, { height: def.height });
-        const a = rng() * Math.PI * 2;
-        obj.position.set(hero.position.x + Math.cos(a) * 16, 0, hero.position.z + Math.sin(a) * 16).clampLength(0, ARENA);
-        scene.add(obj);
-        const anim = animator(obj, clipsOf(def.model));
-        anim.play('walk', { speed: def.speed / 2 });
-        enemies.push({ obj, anim, def, hp: def.hp * s.hpScale, cooldown: def.attackCooldown * rng(), dead: 0, knock: new THREE.Vector3() });
-    }
+    // ── 판 상태
+    let phase = 'intro';
+    let timer = 0;
+    let tableIdx = 0;
+    let twists = [];
+    let tableScore = 0;
+    let throwsLeft = 0;
+    let rerollsLeft = 0;
+    let rerollsUsed = 0;
+    let coins = 0;
+    let charms = [];
+    let up = [];          // 주사위마다 위를 보는 면 번호
+    let held = [];
+    let offers = [];
+    let ev = null;
+    let count = null;     // 점수 세기 { ev, step, t }
+    let result = null;
 
-    function damageEnemy(e, amount, from)
+    function holdSpot(i) { return new THREE.Vector3((i - (R.dice - 1) / 2) * 1.25, half, 2.65); }
+    const twistOf = () => data.twists.find((t) => t.id === twists[tableIdx]);
+    const target = () => data.tables[tableIdx].target;
+    const throwsPerTable = () => R.throws - (twists[tableIdx] === 'threeThrows' || twists[tableIdx] === 'boss' ? 1 : 0);
+    const rerollsPerThrow = () => R.rerolls + charms.filter((c) => c.kind === 'extraReroll').length - (twists[tableIdx] === 'oneReroll' || twists[tableIdx] === 'boss' ? 1 : 0);
+
+    function setCoins(n)
     {
-        e.hp -= amount;
-        flash(e.obj, 0xffffff);
-        const dir = e.obj.position.clone().sub(from).setY(0).normalize();
-        e.knock.copy(dir).multiplyScalar(7);
-        const at = e.obj.position.clone().setY(1);
-        fx.burst(at, { tex: 'spark_01.png', color: 0xfff1b0, count: 10, speed: 5 });
-        floatText(camera, at, String(amount));
-        play('hit');
-        world.addShake(0.12);
-        if (e.hp <= 0)
+        coins = n;
+        hud.coins(coins);
+        while (coinPile.children.length < Math.min(24, coins))
         {
-            e.dead = 1.2;
-            e.anim.play('die', { once: true });
-            s.score += e.def.score;
-            ui.score(s.score);
-            fx.burst(at, { tex: 'smoke_02.png', color: 0x9aa39a, count: 8, speed: 2, size: 1.2, life: 0.8, up: 1, gravity: 0 });
+            const c = spawn('coin', { height: 0.14, shadow: false });
+            const k = coinPile.children.length;
+            c.position.set((k % 3) * 0.32 - 0.3, Math.floor(k / 3) * 0.1, (k % 2) * 0.2);
+            coinPile.add(c);
+        }
+        while (coinPile.children.length > Math.min(24, coins))
+        {
+            coinPile.remove(coinPile.children[coinPile.children.length - 1]);
         }
     }
 
-    function hurtHero(amount)
+    // 붙잡지 않은 주사위를 탁자 위 빈자리로 던진다
+    function throwDice()
     {
-        s.hp -= amount;
-        ui.hp(s.hp / P.hp);
-        flash(hero, 0xff3030, 0.12);
-        world.addShake(0.35);
-        play('hurt', { volume: 0.7 });
-        fx.burst(hero.position.clone().setY(1.2), { tex: 'circle_05.png', color: 0xff4d4d, count: 8, speed: 3 });
-        if (s.hp <= 0 && s.alive === true)
+        const spots = held.map((h, i) => (h === true ? meshes[i].position.clone() : null));
+        for (let i = 0; i < R.dice; ++i)
         {
-            s.alive = false;
-            s.deadTimer = 1.6;
-            heroAnim.play('Death01', { once: true });
+            if (held[i] === true) { continue; }
+            let p = null;
+            for (let tries = 0; tries < 40; ++tries)
+            {
+                p = new THREE.Vector3(rng.range(-3.6, 3.6), half, rng.range(-2.4, 1.2));
+                if (spots.every((s) => s === null || s.distanceTo(p) > F.dieSize * 1.5)) { break; }
+            }
+            spots[i] = p;
+            up[i] = Math.floor(rng() * 6);
+            const from = new THREE.Vector3(rng.range(-1.5, 1.5), F.throwHeight + half, 4.2);
+            startRoll(meshes[i], { from, to: p, faceIdx: up[i], delay: i * F.rollStagger, time: F.rollTime, bounces: F.bounces, height: F.throwHeight, rng });
+        }
+        play('shake');
+        ev = null;
+        hud.preview(null);
+        rings.forEach((r) => { r.visible = false; });
+        phase = 'rolling';
+    }
+
+    function startThrow()
+    {
+        held = held.map(() => false);
+        rerollsLeft = rerollsPerThrow();
+        rerollsUsed = 0;
+        hud.counts(throwsLeft, rerollsLeft);
+        meshes.forEach((m) => { m.userData.rim.visible = false; });
+        throwDice();
+    }
+
+    function startTable()
+    {
+        tableScore = 0;
+        throwsLeft = throwsPerTable();
+        const t = data.tables[tableIdx];
+        hud.table(tableIdx, t.name, twistOf());
+        hud.goal(0, t.target);
+        hud.banner(t.name, `목표 ${t.target} · ${twistOf().name}${twistOf().id === 'none' ? '' : ` — ${twistOf().desc}`}`);
+        play(twists[tableIdx] === 'boss' ? 'big' : 'clear', { volume: 0.6 });
+        keeperAnim.play(twists[tableIdx] === 'boss' ? 'emote-no' : 'emote-yes', { once: true, then: 'idle' });
+        phase = 'intro';
+        timer = 1.6;
+    }
+
+    function refreshPreview()
+    {
+        ev = evaluate(up.map((f, i) => dice[i].faces[f]), data, { charms, twist: twists[tableIdx], rerollsUsed, isLast: throwsLeft === 1 });
+        hud.preview(ev);
+        const inSet = new Set(ev.steps.map((s) => s.i));
+        rings.forEach((r, i) => { r.visible = inSet.has(i); r.position.set(meshes[i].position.x, 0.03, meshes[i].position.z); });
+    }
+
+    function toggleHold(i)
+    {
+        held[i] = !held[i];
+        meshes[i].userData.rim.visible = held[i];
+        play(held[i] === true ? 'hold' : 'release');
+        if (held[i] === true)
+        {
+            meshes[i].userData.home = meshes[i].position.clone();
+            startSlide(meshes[i], holdSpot(i), 0.18);
         }
         else
         {
-            heroAnim.play('Hit_Chest', { once: true, then: 'Sword_Idle' });
-            s.hurtTimer = 0.25;
+            startSlide(meshes[i], meshes[i].userData.home ?? new THREE.Vector3(0, half, 0), 0.18);
         }
     }
 
-    function updateHero(dt)
+    function pickDie()
     {
-        groundPoint(camera, input.mouse.x, input.mouse.y, aimPoint);
-        aim.position.set(aimPoint.x, 0.03, aimPoint.z);
-        const face = aimPoint.clone().sub(hero.position).setY(0);
-        if (face.lengthSq() > 0.01)
-        {
-            hero.rotation.y = Math.atan2(face.x, face.z);
-        }
-        const move = input.axis();
-        const moving = move.x !== 0 || move.z !== 0;
-        const slow = s.swing >= 0 || s.hurtTimer > 0 ? 0.35 : 1;
-        hero.position.x += move.x * P.speed * slow * dt;
-        hero.position.z += move.z * P.speed * slow * dt;
-        hero.position.clampLength(0, ARENA);
-        reach.position.set(hero.position.x, 0.03, hero.position.z);
-
-        s.cooldown -= dt;
-        s.hurtTimer -= dt;
-        if (input.mouse.left === true && s.cooldown <= 0)
-        {
-            s.cooldown = P.attackCooldown;
-            s.swing = 0;
-            heroAnim.play('Sword_Attack', { once: true, speed: 1.6, then: moving === true ? 'Jog_Fwd_Loop' : 'Sword_Idle' });
-            play('swing', { volume: 0.6 });
-        }
-        if (s.swing >= 0)
-        {
-            s.swing += dt;
-            if (s.swing >= P.attackDelay)
-            {
-                s.swing = -1;
-                const forward = face.normalize();
-                const half = (P.attackArc / 2) * Math.PI / 180;
-                fx.burst(hero.position.clone().add(forward.clone().multiplyScalar(1.4)).setY(1), { tex: 'slash_02.png', color: 0xffffff, count: 3, speed: 1, size: 2.2, life: 0.2, up: 0, gravity: 0 });
-                for (const e of enemies.filter((en) => en.dead === 0))
-                {
-                    const to = e.obj.position.clone().sub(hero.position).setY(0);
-                    if (to.length() <= P.attackRange && forward.angleTo(to.normalize()) <= half)
-                    {
-                        damageEnemy(e, P.attackDamage, hero.position);
-                    }
-                }
-            }
-        }
-        else if (s.hurtTimer <= 0 && heroAnim.name !== 'Sword_Attack')
-        {
-            heroAnim.play(moving === true ? 'Jog_Fwd_Loop' : 'Sword_Idle');
-        }
+        ray.setFromCamera(new THREE.Vector2((input.mouse.x / window.innerWidth) * 2 - 1, -(input.mouse.y / window.innerHeight) * 2 + 1), camera);
+        const hit = ray.intersectObjects(meshes, false)[0];
+        return hit === undefined ? -1 : meshes.indexOf(hit.object);
     }
 
-    function updateEnemies(dt)
+    function handleChoose()
     {
-        for (let i = enemies.length - 1; i >= 0; --i)
+        let pick = input.mouse.clicked === true ? pickDie() : -1;
+        KEYS.forEach((k, i) => { if (input.wasPressed(k) === true) { pick = i; } });
+        if (pick >= 0)
         {
-            const e = enemies[i];
-            if (e.dead > 0)
+            toggleHold(pick);
+        }
+        if (input.wasPressed('Space') === true)
+        {
+            if (rerollsLeft > 0 && held.some((h) => h === false))
             {
-                e.dead -= dt;
-                if (e.dead <= 0)
-                {
-                    scene.remove(e.obj);
-                    enemies.splice(i, 1);
-                }
-                continue;
+                rerollsLeft -= 1;
+                rerollsUsed += 1;
+                hud.counts(throwsLeft, rerollsLeft);
+                throwDice();
+                return;
             }
-            const to = hero.position.clone().sub(e.obj.position).setY(0);
-            const dist = to.length();
-            e.obj.rotation.y = Math.atan2(to.x, to.z);
-            e.obj.position.addScaledVector(e.knock, dt);
-            e.knock.multiplyScalar(Math.exp(-dt * 8));
-            e.cooldown -= dt;
-            if (dist > e.def.attackRange)
-            {
-                e.obj.position.addScaledVector(to.normalize(), e.def.speed * dt);
-                if (e.anim.name !== 'walk' && e.cooldown < e.def.attackCooldown - 0.4)
-                {
-                    e.anim.play('walk', { speed: e.def.speed / 2 });
-                }
-            }
-            else if (e.cooldown <= 0 && s.alive === true)
-            {
-                e.cooldown = e.def.attackCooldown;
-                e.anim.play('attack-melee-right', { once: true, then: 'walk' });
-                hurtHero(e.def.damage);
-            }
+            play('deny');
+        }
+        if (input.wasPressed('Enter') === true)
+        {
+            count = { ev, step: 0, t: 0 };
+            phase = 'counting';
         }
     }
 
-    return {
-        get score() { return s.score; },
-        get level() { return s.waveIndex + 1; },
-        get alive() { return s.alive; },
+    // 주사위마다 점수가 떠오르고, 끝나면 합을 크게 보여 준다
+    function handleCounting(dt)
+    {
+        count.t -= dt;
+        if (count.t > 0) { return; }
+        const s = count.ev.steps[count.step];
+        if (s !== undefined)
+        {
+            const m = meshes[s.i];
+            flash(m, 0xffd27a, 0.1);
+            floatText(camera, m.position.clone().setY(1.2), `+${s.add}${s.addMult > 0 ? ` 배수+${s.addMult}` : ''}${s.coins > 0 ? ` 동전+${s.coins}` : ''}`, { color: s.addMult > 0 ? '#ff8a65' : '#ffe08a' });
+            play('tick', { pitch: 1 + count.step * 0.08 });
+            fx.burst(m.position, { tex: 'star_06.png', count: 6, speed: 2, size: 0.35, color: 0xffd27a });
+            count.step += 1;
+            count.t = F.countStep;
+            return;
+        }
+        const e = count.ev;
+        tableScore += e.total;
+        game.score += e.total;
+        ui.score(game.score);
+        hud.goal(tableScore, target());
+        if (e.coins > 0) { setCoins(coins + e.coins); play('coins'); }
+        floatText(camera, new THREE.Vector3(0, 1.5, -0.5), `${e.name} ${e.total}`, { color: '#ffd166', size: 2.2 });
+        world.addShake(Math.min(0.8, 0.15 + e.total / 800));
+        play(e.total >= target() * 0.4 ? 'big' : 'clack', { volume: 0.7 });
+        throwsLeft -= 1;
+        hud.counts(throwsLeft, 0);
+        if (tableScore >= target())
+        {
+            const purse = charms.filter((c) => c.kind === 'throwCoins').reduce((a, c) => a + c.value, 0);
+            const gain = data.tables[tableIdx].reward + throwsLeft * (R.coinPerThrowLeft + purse);
+            setCoins(coins + gain);
+            hud.banner('목표 넘김!', `동전 +${gain}`);
+            play('clear');
+            play('coins');
+            keeperAnim.play('emote-yes', { once: true, then: 'idle' });
+            fx.burst(new THREE.Vector3(0, 0.5, 0), { tex: 'star_06.png', count: 40, speed: 6, size: 0.6, life: 0.9, color: 0xffd166, up: 5 });
+            phase = tableIdx === data.tables.length - 1 ? 'win' : 'cleared';
+            timer = 1.6;
+        }
+        else if (throwsLeft <= 0)
+        {
+            hud.banner('잔이 바닥났다', `${tableScore} / ${target()}`);
+            play('fail');
+            keeperAnim.play('emote-no', { once: true, then: 'idle' });
+            world.addShake(0.6);
+            phase = 'lost';
+            timer = 1.8;
+        }
+        else
+        {
+            phase = 'between';
+            timer = 0.7;
+        }
+    }
 
+    function openShop()
+    {
+        offers = shopOffers(data, charms.map((c) => c.id), rng);
+        hud.banner(null);
+        hud.shop(offers, coins, charms.length >= R.charmSlots);
+        phase = 'shop';
+    }
+
+    function buy(i)
+    {
+        const o = offers[i];
+        if (phase !== 'shop' || o === undefined || o.sold === true) { return; }
+        if (o.row.price > coins || (o.type === 'charm' && charms.length >= R.charmSlots)) { play('deny'); return; }
+        setCoins(coins - o.row.price);
+        o.sold = true;
+        if (o.type === 'charm')
+        {
+            charms.push(o.row);
+            hud.charms(charms);
+        }
+        else
+        {
+            const at = carve(dice, o.row);
+            if (at !== null)
+            {
+                refreshDie(meshes[at.die], dice[at.die], data.faces);
+                flash(meshes[at.die], 0xffd27a, 0.3);
+                fx.burst(meshes[at.die].position, { tex: 'magic_02.png', count: 14, speed: 3, size: 0.6, color: 0xffd166 });
+            }
+        }
+        play('buy');
+        play('coins');
+        hud.shop(offers, coins, charms.length >= R.charmSlots);
+    }
+
+    function nextTable()
+    {
+        if (phase !== 'shop') { return; }
+        hud.shop(null);
+        tableIdx += 1;
+        game.level = tableIdx + 1;
+        startTable();
+    }
+
+    hud.shopHandlers.buy = buy;
+    hud.shopHandlers.next = nextTable;
+    hud.shopHandlers.refresh = () =>
+    {
+        if (phase !== 'shop') { return; }
+        if (coins < R.shopRefresh) { play('deny'); return; }
+        setCoins(coins - R.shopRefresh);
+        offers = shopOffers(data, charms.map((c) => c.id), rng);
+        play('shake');
+        hud.shop(offers, coins, charms.length >= R.charmSlots);
+    };
+
+    const game = {
+        score: 0,
+        level: 1,
+        alive: true,
         reset()
         {
-            clearEnemies();
-            Object.assign(s, { score: 0, hp: P.hp, alive: true, cooldown: 0, swing: -1, hurtTimer: 0, deadTimer: 0 });
-            hero.position.set(0, 0, 0);
-            heroAnim.play('Sword_Idle');
-            ui.hp(1);
+            dice = Array.from({ length: R.dice }, newDie);
+            meshes.forEach((m, i) => refreshDie(m, dice[i], data.faces));
+            up = dice.map(() => 2);
+            held = dice.map(() => false);
+            twists = planTwists(data, rng);
+            charms = [];
+            hud.charms(charms);
+            hud.shop(null);
+            setCoins(R.startCoins);
+            tableIdx = 0;
+            game.score = 0;
+            game.level = 1;
+            game.alive = true;
+            result = null;
             ui.score(0);
-            startWave(0);
+            startTable();
         },
-
-        // 플레이 중에만 부른다. 끝나면 { over: true, score } 를 돌려준다
         update(dt)
         {
-            if (s.alive === false)
+            let hit = 0;
+            meshes.forEach((m) => { hit = Math.max(hit, stepDie(m, dt)); });
+            if (hit > 0.25)
             {
-                s.deadTimer -= dt;
-                return s.deadTimer <= 0 ? { over: true, score: s.score, title: '쓰러졌다', note: `${s.waveIndex + 1} 웨이브` } : null;
+                play('clack', { volume: Math.min(1, hit), pitch: 0.9 + rng() * 0.3 });
             }
-            updateHero(dt);
-            updateEnemies(dt);
-            s.spawnTimer -= dt;
-            if (s.toSpawn > 0 && s.spawnTimer <= 0)
+            fx.update(dt);
+            keeperAnim.update(dt);
+            timer -= dt;
+            if (phase === 'intro' && timer <= 0) { hud.banner(null); startThrow(); }
+            else if (phase === 'rolling' && meshes.every((m) => isMoving(m) === false))
             {
-                spawnEnemy(s.waveRow);
-                s.toSpawn -= 1;
-                s.spawnTimer = s.waveRow.interval;
+                meshes.forEach((m, i) => { if (held[i] === false) { fx.burst(m.position.clone().setY(0.1), { tex: 'smoke_03.png', count: 3, speed: 0.8, size: 0.5, color: 0x9a8a70, up: 0.4, life: 0.4 }); } });
+                phase = 'choose';
+                refreshPreview();
             }
-            if (s.toSpawn === 0 && enemies.length === 0)
+            else if (phase === 'choose')
             {
-                startWave(s.waveIndex + 1);
+                handleChoose();
+                rings.forEach((r, i) => r.position.set(meshes[i].position.x, 0.03, meshes[i].position.z));
+            }
+            else if (phase === 'counting') { handleCounting(dt); }
+            else if (phase === 'between' && timer <= 0) { startThrow(); }
+            else if (phase === 'cleared' && timer <= 0) { openShop(); }
+            else if (phase === 'shop')
+            {
+                [0, 1, 2].forEach((i) => { if (input.wasPressed(KEYS[i]) === true) { buy(i); } });
+                if (input.wasPressed('KeyR') === true) { hud.shopHandlers.refresh(); }
+                if (input.wasPressed('Enter') === true) { nextTable(); }
+            }
+            else if ((phase === 'lost' || phase === 'win') && timer <= 0 && result === null)
+            {
+                hud.banner(null);
+                game.alive = phase === 'win';
+                result = { over: true, score: game.score, title: phase === 'win' ? '주인장을 이겼다' : '빈털터리', note: `탁자 ${tableIdx + 1}/${data.tables.length} · 동전 ${coins}` };
+                return result;
             }
             return null;
         },
-
-        // 매 프레임(제목 · 일시정지 포함): 애니 · 효과 · 카메라. 일시정지면 dt = 0
         view(dt)
         {
-            heroAnim.update(dt);
-            enemies.forEach((e) => e.anim.update(dt));
-            fx.update(dt);
-            world.follow(hero.position, dt, dt === 0);
+            world.follow(focus, dt, true);
         },
     };
+    return game;
 }
-
-
