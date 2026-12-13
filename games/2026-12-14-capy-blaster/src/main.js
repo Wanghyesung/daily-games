@@ -55,11 +55,13 @@ async function start()
     scene = 'play';
     $('screen').classList.add('hidden');
     $('hud').classList.remove('hidden');
+    lockMouse();
 }
 
 function end(result)
 {
     scene = 'end';
+    document.exitPointerLock?.();
     const best = Math.max(result.score, Number(localStorage.getItem(BEST_KEY) ?? 0));
     localStorage.setItem(BEST_KEY, String(best));
     showScreen(result.title ?? '끝', `점수 ${result.score}${result.note !== undefined ? ` · ${result.note}` : ''}`, '한 번 더');
@@ -78,6 +80,7 @@ function setPaused(paused)
         scene = 'play';
         pauseAudio(false);
         $('screen').classList.add('hidden');
+        lockMouse();
     }
 }
 
@@ -94,6 +97,23 @@ function onGo()
 }
 
 $('go').addEventListener('click', onGo);
+// 3인칭 시점: 플레이 중 클릭하면 마우스를 잠근다. 잠금이 풀리면(Esc) 일시정지
+const view = $('view');
+let locked = false;
+function lockMouse()
+{
+    try { view.requestPointerLock?.()?.catch?.(() => {}); } catch { /* 잠금이 안 돼도 마우스 이동으로 돈다 */ }
+}
+view.addEventListener('mousedown', () => scene === 'play' && document.pointerLockElement !== view && lockMouse());
+document.addEventListener('pointerlockchange', () =>
+{
+    const now = document.pointerLockElement === view;
+    if (locked === true && now === false)
+    {
+        setPaused(true);
+    }
+    locked = now;
+});
 document.addEventListener('visibilitychange', () => document.hidden === true && setPaused(true));
 window.addEventListener('blur', () => setPaused(true));
 

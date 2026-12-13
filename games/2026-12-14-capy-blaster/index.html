@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>게임 제목</title>
+<title>귤총 카피바라</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
@@ -17,15 +17,19 @@
   <div class="panel left">
     <div class="label">체력</div>
     <div class="meter"><i id="hp"></i></div>
-    <div class="label small" id="wave">1 웨이브</div>
+    <div class="label small" id="wave">1 / 8 웨이브</div>
   </div>
   <div class="panel right"><div class="label">점수</div><div id="score" class="big">0</div></div>
+  <div class="panel ammo"><div class="label">귤탄</div><div id="ammo" class="big">12 / 12</div></div>
+  <div id="cross"></div>
+  <div id="banner" class="hidden"><div id="banner-big"></div><div id="banner-small"></div></div>
+  <div id="hurt"></div>
   <div id="help">WASD 이동 · 마우스 조준 · 왼쪽 클릭 공격 · Esc 일시정지 · M 소리</div>
 </div>
 
 <div id="screen" class="screen">
   <div class="card">
-    <h1 id="title">게임 제목</h1>
+    <h1 id="title">귤총 카피바라</h1>
     <p id="sub">한 줄 소개</p>
     <button id="go" type="button">시작 <kbd>Enter</kbd></button>
     <p id="best" class="small"></p>

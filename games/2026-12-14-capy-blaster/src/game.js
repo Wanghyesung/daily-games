@@ -1,297 +1,519 @@
-// 기능 : 게임 내용 — 이 파일을 오늘 게임으로 바꾼다 (예시: 쿼터뷰 들판에서 몰려오는 좀비를 베는 한 판)
+// 기능 : 게임 내용 — 3인칭 카피바라가 귤탄을 쏴 양아치 고양이 8 웨이브를 넘기고 왕초를 쓰러뜨린다
 //   숫자는 data.js, 모델 · 소리 이름은 lib/assets/INDEX.md · LIST.md
 import * as THREE from 'three';
-import { spawn, clipsOf, animator, flash } from './engine/assets.js';
-import { groundPoint } from './engine/world.js';
+import { flash } from './engine/assets.js';
 import { play } from './engine/sfx.js';
-import { createParticles, floatText, groundRing } from './engine/fx.js';
+import { createParticles, floatText } from './engine/fx.js';
+import { buildArena } from './arena.js';
+import { buildCapybara, buildOrange, spring } from './critters.js';
+import { createCats } from './cats.js';
 
 export const INFO = {
-    title: '시작 틀',
-    sub: '몰려오는 좀비를 베어 넘겨라',
-    help: 'WASD 이동 · 마우스 조준 · 왼쪽 클릭 베기 · Esc 일시정지 · M 소리',
-    world: { sky: 0x9cc3d8, fog: [26, 58], offset: [0, 15, 12] },
+    title: '귤총 카피바라',
+    sub: '머리에 총을 묶은 카피바라가 양아치 고양이 패거리에게서 세상을 구한다',
+    help: 'WASD 이동 · 마우스 시점 · 왼쪽 클릭 쏘기 · R 장전 · Space 통굴리기 · Esc 일시정지 · M 소리',
+    world: { sky: 0xa8d4f0, fog: [40, 95], fov: 62, shadowSize: 26, exposure: 1.05 },
 };
 
 // lib/assets 기준 경로
 export const MODELS = {
-    hero: 'quaternius/ubc-male.glb',
-    heroAnims: 'quaternius/ual-animations.glb',
-    zombie: 'kenney/mini-characters/character-zombie.glb',
-    runner: 'kenney/mini-characters/character-raider.glb',
-    tree: 'kenney/nature-kit/tree_oak.glb',
-    pine: 'kenney/nature-kit/tree_pineRoundC.glb',
-    rock: 'kenney/nature-kit/rock_largeA.glb',
-    bush: 'kenney/nature-kit/plant_bush.glb',
-    grass: 'kenney/nature-kit/grass_large.glb',
-    stone: 'kenney/nature-kit/rock_smallA.glb',
+    gun: 'kenney/blaster-kit/blaster-d.glb',
+    houseA: 'kenney/city-kit-suburban/building-type-a.glb',
+    houseB: 'kenney/city-kit-suburban/building-type-b.glb',
+    houseC: 'kenney/city-kit-suburban/building-type-c.glb',
+    houseD: 'kenney/city-kit-suburban/building-type-d.glb',
+    houseE: 'kenney/city-kit-suburban/building-type-e.glb',
+    houseF: 'kenney/city-kit-suburban/building-type-f.glb',
+    houseG: 'kenney/city-kit-suburban/building-type-g.glb',
+    houseH: 'kenney/city-kit-suburban/building-type-h.glb',
+    treeL: 'kenney/city-kit-suburban/tree-large.glb',
+    treeS: 'kenney/city-kit-suburban/tree-small.glb',
 };
 
 export const SOUNDS = {
-    swing: ['audio/rpg-audio/knifeSlice.ogg', 'audio/rpg-audio/drawKnife1.ogg'],
-    hit: ['audio/impact-sounds/impactGeneric_light_000.ogg', 'audio/impact-sounds/impactGeneric_light_001.ogg', 'audio/impact-sounds/impactGeneric_light_002.ogg'],
-    hurt: 'audio/impact-sounds/impactMetal_heavy_000.ogg',
+    shoot: ['audio/sci-fi-sounds/laserSmall_000.ogg', 'audio/sci-fi-sounds/laserSmall_001.ogg', 'audio/sci-fi-sounds/laserSmall_002.ogg'],
+    hit: ['audio/impact-sounds/impactSoft_medium_000.ogg', 'audio/impact-sounds/impactSoft_medium_001.ogg', 'audio/impact-sounds/impactSoft_medium_002.ogg'],
+    pop: ['audio/impact-sounds/impactPunch_heavy_000.ogg', 'audio/impact-sounds/impactPunch_heavy_001.ogg'],
+    hurt: 'audio/impact-sounds/impactPlate_heavy_000.ogg',
+    swipe: 'audio/rpg-audio/knifeSlice.ogg',
+    throw: 'audio/rpg-audio/cloth1.ogg',
+    splat: 'audio/sci-fi-sounds/slime_000.ogg',
+    slam: 'audio/sci-fi-sounds/lowFrequency_explosion_000.ogg',
+    reload: 'audio/interface-sounds/switch_002.ogg',
+    empty: 'audio/interface-sounds/error_004.ogg',
+    roll: 'audio/impact-sounds/footstep_grass_000.ogg',
+    pickup: 'audio/interface-sounds/confirmation_002.ogg',
     wave: 'audio/interface-sounds/confirmation_001.ogg',
 };
 
-const ARENA = 22;   // 반지름(m)
+const $ = (id) => document.getElementById(id);
+// 디버그: 주소에 ?debug=1 을 붙이면 N 키로 이번 웨이브를 바로 끝낸다 (왕초 확인용)
+const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 
 export function createGame({ world, input, data, rng, ui })
 {
     const { scene, camera } = world;
     const P = data.player;
+    const C = data.camera;
     const fx = createParticles(scene);
+    camera.fov = C.fov;
+    camera.updateProjectionMatrix();
+    buildArena(scene, data.arena.radius);
 
-    // 무대: 땅 + 둘레의 나무 · 바위 (예쁨보다 읽힘: 땅은 한 색, 적은 어둡고 플레이어는 밝게)
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(ARENA + 14, 64), new THREE.MeshStandardMaterial({ color: 0x5f8f4a, roughness: 1 }));
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
-    const decoRng = Math.random;
-    for (let i = 0; i < 70; ++i)
-    {
-        const key = ['tree', 'pine', 'rock', 'bush'][i % 4];
-        const a = (i / 70) * Math.PI * 2 + decoRng() * 0.2;
-        const r = ARENA + 1 + decoRng() * 9;
-        const deco = spawn(key, { height: { tree: 5, pine: 6, rock: 1.6, bush: 1.1 }[key] * (0.8 + decoRng() * 0.5) });
-        deco.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-        deco.rotation.y = decoRng() * Math.PI * 2;
-        scene.add(deco);
-    }
-    // 안쪽은 발에 걸리지 않는 풀 · 돌만 (움직임이 보이게 바닥에 기준점을 준다)
-    for (let i = 0; i < 90; ++i)
-    {
-        const key = i % 5 === 0 ? 'stone' : 'grass';
-        const deco = spawn(key, { height: key === 'stone' ? 0.25 : 0.45, shadow: false });
-        const a = decoRng() * Math.PI * 2;
-        const r = Math.sqrt(decoRng()) * ARENA;
-        deco.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-        deco.rotation.y = decoRng() * Math.PI * 2;
-        scene.add(deco);
-    }
-
-    const hero = spawn('hero', { height: 1.8 });
+    const capy = buildCapybara(P.height);
+    const hero = capy.root;
     scene.add(hero);
-    const heroAnim = animator(hero, clipsOf('heroAnims'));
-    heroAnim.play('Sword_Idle');
-    const aim = groundRing(scene, { radius: 0.45, color: 0xffe08a, opacity: 0.8 });
-    const reach = groundRing(scene, { radius: P.attackRange, color: 0xffffff, opacity: 0.12 });
 
-    const enemies = [];
-    const aimPoint = new THREE.Vector3();
-    const s = { score: 0, hp: P.hp, alive: true, waveIndex: 0, toSpawn: 0, spawnTimer: 0, cooldown: 0, swing: -1, hurtTimer: 0, deadTimer: 0, hpScale: 1 };
+    const s = { score: 0, hp: P.hp, alive: true, wave: 0, queue: [], spawnTimer: 0, escortLeft: 0, escortTimer: 0, nextWave: -1, won: false, endTimer: 0, kills: 0,
+        yaw: 0, pitch: C.pitchStart, fireCd: 0, ammo: P.mag, reload: 0, roll: 0, rollCd: 0, invuln: 0, shake: 0, cheer: 0, look: { dx: 0, dy: 0 } };
+    const rollDir = new THREE.Vector3();
+    const bullets = [];
+    const oranges = [];
+    const v = { dir: new THREE.Vector3(), cam: new THREE.Vector3(), anchor: new THREE.Vector3(), aim: new THREE.Vector3(), muzzle: new THREE.Vector3(), c: new THREE.Vector3(), seg: new THREE.Vector3() };
+    const bulletGeo = new THREE.SphereGeometry(0.13, 10, 8);
+    const bulletMat = new THREE.MeshStandardMaterial({ color: 0xffa020, emissive: 0xff7a00, emissiveIntensity: 2 });
 
-    function clearEnemies()
+    window.addEventListener('mousemove', (e) => { s.look.dx += e.movementX ?? 0; s.look.dy += e.movementY ?? 0; });
+
+    const cats = createCats({
+        scene, camera, data, rng, fx, hero,
+        hurtHero,
+        shake: (a) => { s.shake = Math.min(1.2, s.shake + a); },
+        onKill(cat)
+        {
+            s.score += cat.def.score;
+            s.kills += 1;
+            ui.score(s.score);
+            if (rng() < data.pickups.orange.chance && cat.type !== 'boss')
+            {
+                const o = buildOrange();
+                o.position.copy(cat.body.root.position).setY(0.4);
+                o.position.clampLength(0, data.arena.radius - 1);
+                scene.add(o);
+                oranges.push({ obj: o, life: data.pickups.orange.life });
+            }
+            if (cat.type === 'boss')
+            {
+                s.won = true;
+                s.endTimer = 2.5;
+                banner('세상을 구했다!', '왕초 고양이가 별이 되었다');
+            }
+        },
+    });
+
+    let bannerTimer = 0;
+    function banner(big, small)
     {
-        enemies.forEach((e) => scene.remove(e.obj));
-        enemies.length = 0;
+        $('banner-big').textContent = big;
+        $('banner-small').textContent = small;
+        $('banner').classList.remove('hidden');
+        bannerTimer = 2.6;
     }
 
-    function startWave(index)
+    function ammoUi()
     {
-        const rows = data.waves;
-        const row = rows[index % rows.length];
-        s.waveIndex = index;
-        s.hpScale = row.hpScale * (1 + Math.floor(index / rows.length) * 0.5);
-        s.toSpawn = row.count;
-        s.spawnTimer = 0.5;
-        s.waveRow = row;
-        ui.wave(`${index + 1} 웨이브`);
+        $('ammo').textContent = s.reload > 0 ? '장전 중' : `${s.ammo} / ${P.mag}`;
+        $('ammo').classList.toggle('low', s.ammo <= 3 && s.reload <= 0);
+    }
+
+    function hurtHero(amount, from)
+    {
+        if (s.alive === false || s.roll > 0 || s.invuln > 0)
+        {
+            return;
+        }
+        s.hp -= amount;
+        s.invuln = P.hurtInvuln;
+        ui.hp(s.hp / P.hp);
+        flash(hero, 0xff3030, 0.15);
+        s.shake = Math.min(1.2, s.shake + 0.5);
+        play('hurt', { volume: 0.7 });
+        // 휘청: 맞은 쪽 반대로 몸이 홱 기운다
+        const side = Math.sign((hero.position.x - from.x) * Math.cos(s.yaw) - (hero.position.z - from.z) * Math.sin(s.yaw)) || 1;
+        capy.pose.tiltV = (capy.pose.tiltV ?? 0) + side * 14;
+        fx.burst(hero.position.clone().setY(0.8), { tex: 'circle_05.png', color: 0xff4d4d, count: 10, speed: 4 });
+        const el = $('hurt');
+        el.classList.remove('on');
+        void el.offsetWidth;
+        el.classList.add('on');
+        if (s.hp <= 0)
+        {
+            s.alive = false;
+            s.endTimer = 2.2;
+            capy.pose.roll = 0;
+        }
+    }
+
+    function startWave(i)
+    {
+        const row = data.waves[i];
+        s.wave = i;
+        s.queue = Array.from({ length: row.count }, () => rng.pick(row.mix));
+        s.spawnTimer = 0.8;
+        s.escortLeft = row.escortCount ?? 0;
+        s.escortTimer = row.escortInterval ?? 0;
+        ui.wave(`${i + 1} / ${data.waves.length} 웨이브`);
+        banner(`${i + 1} 웨이브`, row.note);
         play('wave', { volume: 0.5 });
     }
 
-    function spawnEnemy(row)
+    // 생성 위치: 카메라 앞쪽 반원의 가장자리(화면 밖에서 갑자기 붙지 않게)
+    function spawnPos()
     {
-        const def = data.enemies[row.enemy];
-        const obj = spawn(def.model, { height: def.height });
-        const a = rng() * Math.PI * 2;
-        obj.position.set(hero.position.x + Math.cos(a) * 16, 0, hero.position.z + Math.sin(a) * 16).clampLength(0, ARENA);
-        scene.add(obj);
-        const anim = animator(obj, clipsOf(def.model));
-        anim.play('walk', { speed: def.speed / 2 });
-        enemies.push({ obj, anim, def, hp: def.hp * s.hpScale, cooldown: def.attackCooldown * rng(), dead: 0, knock: new THREE.Vector3() });
+        const a = Math.atan2(-Math.sin(s.yaw), -Math.cos(s.yaw)) + (rng() - 0.5) * 2.4;
+        const p = new THREE.Vector3(hero.position.x + Math.cos(a) * 15, 0, hero.position.z + Math.sin(a) * 15);
+        return p.clampLength(0, data.arena.radius - 0.5);
     }
 
-    function damageEnemy(e, amount, from)
+    function updateSpawns(dt)
     {
-        e.hp -= amount;
-        flash(e.obj, 0xffffff);
-        const dir = e.obj.position.clone().sub(from).setY(0).normalize();
-        e.knock.copy(dir).multiplyScalar(7);
-        const at = e.obj.position.clone().setY(1);
-        fx.burst(at, { tex: 'spark_01.png', color: 0xfff1b0, count: 10, speed: 5 });
-        floatText(camera, at, String(amount));
-        play('hit');
-        world.addShake(0.12);
-        if (e.hp <= 0)
+        const row = data.waves[s.wave];
+        s.spawnTimer -= dt;
+        if (s.queue.length > 0 && s.spawnTimer <= 0 && cats.list.length < data.arena.maxCats)
         {
-            e.dead = 1.2;
-            e.anim.play('die', { once: true });
-            s.score += e.def.score;
-            ui.score(s.score);
-            fx.burst(at, { tex: 'smoke_02.png', color: 0x9aa39a, count: 8, speed: 2, size: 1.2, life: 0.8, up: 1, gravity: 0 });
+            cats.spawn(s.queue.pop(), spawnPos());
+            s.spawnTimer = row.interval;
+        }
+        if (s.escortLeft > 0 && s.queue.length === 0)
+        {
+            s.escortTimer -= dt;
+            if (s.escortTimer <= 0)
+            {
+                cats.spawn(row.escort, spawnPos());
+                s.escortLeft -= 1;
+                s.escortTimer = row.escortInterval;
+            }
+        }
+        if (s.nextWave < 0 && s.won === false && s.queue.length === 0 && cats.living === 0 && (s.escortLeft === 0 || row.escort === undefined))
+        {
+            s.nextWave = 2.4;
+            s.cheer = 1.4;   // 만세
+            if (s.wave + 1 < data.waves.length)
+            {
+                banner('웨이브 정리!', '카피바라 만세');
+            }
+            else
+            {
+                s.won = true;
+                s.endTimer = 2.5;
+                banner('세상을 구했다!', '양아치 고양이 패거리가 사라졌다');
+            }
+        }
+        if (s.nextWave >= 0)
+        {
+            s.nextWave -= dt;
+            if (s.nextWave < 0 && s.wave + 1 < data.waves.length)
+            {
+                startWave(s.wave + 1);
+            }
         }
     }
 
-    function hurtHero(amount)
+    function aimRay()
     {
-        s.hp -= amount;
-        ui.hp(s.hp / P.hp);
-        flash(hero, 0xff3030, 0.12);
-        world.addShake(0.35);
-        play('hurt', { volume: 0.7 });
-        fx.burst(hero.position.clone().setY(1.2), { tex: 'circle_05.png', color: 0xff4d4d, count: 8, speed: 3 });
-        if (s.hp <= 0 && s.alive === true)
+        const cp = Math.cos(s.pitch);
+        v.dir.set(-Math.sin(s.yaw) * cp, -Math.sin(s.pitch), -Math.cos(s.yaw) * cp);
+        v.anchor.set(Math.cos(s.yaw) * C.shoulder, C.height, -Math.sin(s.yaw) * C.shoulder).add(hero.position).setY(C.height);
+        v.cam.copy(v.anchor).addScaledVector(v.dir, -C.distance);
+        if (v.cam.y < 0.3)
         {
-            s.alive = false;
-            s.deadTimer = 1.6;
-            heroAnim.play('Death01', { once: true });
+            v.cam.y = 0.3;
         }
-        else
+    }
+
+    function aimPoint()
+    {
+        // 화면 가운데 줄 위에서 가장 가까운 고양이, 없으면 땅 · 먼 곳
+        let best = v.dir.y < -0.01 ? -v.cam.y / v.dir.y : 80;
+        best = Math.min(best, 80);
+        for (const c of cats.list)
         {
-            heroAnim.play('Hit_Chest', { once: true, then: 'Sword_Idle' });
-            s.hurtTimer = 0.25;
+            if (c.dead > 0)
+            {
+                continue;
+            }
+            cats.center(c, v.c).sub(v.cam);
+            const t = v.c.dot(v.dir);
+            if (t > C.distance && t < best && v.c.lengthSq() - t * t < c.body.radius * c.body.radius * 1.4)
+            {
+                best = t;
+            }
         }
+        return v.aim.copy(v.cam).addScaledVector(v.dir, best);
+    }
+
+    function fire()
+    {
+        s.fireCd = P.fireRate;
+        s.ammo -= 1;
+        capy.muzzle(v.muzzle);
+        const target = aimPoint();
+        const dir = target.clone().sub(v.muzzle).normalize();
+        const mesh = new THREE.Mesh(bulletGeo, bulletMat);
+        mesh.position.copy(v.muzzle);
+        scene.add(mesh);
+        bullets.push({ mesh, vel: dir.multiplyScalar(P.bulletSpeed), life: P.bulletLife });
+        fx.burst(v.muzzle, { tex: 'muzzle_02.png', color: 0xffd080, count: 2, speed: 0.5, size: 0.9, life: 0.08, up: 0, gravity: 0 });
+        capy.pose.squashV = (capy.pose.squashV ?? 0) - 5;   // 반동에 몸이 납작
+        s.shake = Math.min(1.2, s.shake + 0.05);
+        play('shoot', { volume: 0.35 });
+        if (s.ammo === 0)
+        {
+            startReload();
+        }
+        ammoUi();
+    }
+
+    function startReload()
+    {
+        if (s.reload > 0 || s.ammo === P.mag)
+        {
+            return;
+        }
+        s.reload = P.reloadTime;
+        play('reload', { volume: 0.6 });
+        ammoUi();
     }
 
     function updateHero(dt)
     {
-        groundPoint(camera, input.mouse.x, input.mouse.y, aimPoint);
-        aim.position.set(aimPoint.x, 0.03, aimPoint.z);
-        const face = aimPoint.clone().sub(hero.position).setY(0);
-        if (face.lengthSq() > 0.01)
+        s.yaw -= s.look.dx * C.sensitivity;
+        s.pitch = Math.min(C.pitchMax, Math.max(C.pitchMin, s.pitch + s.look.dy * C.sensitivity));
+        s.look.dx = 0;
+        s.look.dy = 0;
+        const f = { x: -Math.sin(s.yaw), z: -Math.cos(s.yaw) };
+        const r = { x: Math.cos(s.yaw), z: -Math.sin(s.yaw) };
+        const a = input.axis();   // z: 위(W) = -1
+        const mx = r.x * a.x - f.x * a.z;
+        const mz = r.z * a.x - f.z * a.z;
+        const moving = a.x !== 0 || a.z !== 0;
+        s.rollCd -= dt;
+        s.invuln -= dt;
+        if (input.wasPressed('Space') === true && s.roll <= 0 && s.rollCd <= 0)
         {
-            hero.rotation.y = Math.atan2(face.x, face.z);
+            s.roll = P.rollTime;
+            s.rollCd = P.rollCooldown;
+            rollDir.set(moving === true ? mx : f.x, 0, moving === true ? mz : f.z).normalize();
+            play('roll', { volume: 0.8, pitch: 0.7 });
+            fx.burst(hero.position.clone().setY(0.2), { tex: 'smoke_02.png', color: 0xd8c8a8, count: 6, speed: 2, size: 0.8, life: 0.4, up: 0.3, gravity: 0 });
         }
-        const move = input.axis();
-        const moving = move.x !== 0 || move.z !== 0;
-        const slow = s.swing >= 0 || s.hurtTimer > 0 ? 0.35 : 1;
-        hero.position.x += move.x * P.speed * slow * dt;
-        hero.position.z += move.z * P.speed * slow * dt;
-        hero.position.clampLength(0, ARENA);
-        reach.position.set(hero.position.x, 0.03, hero.position.z);
-
-        s.cooldown -= dt;
-        s.hurtTimer -= dt;
-        if (input.mouse.left === true && s.cooldown <= 0)
+        if (s.roll > 0)
         {
-            s.cooldown = P.attackCooldown;
-            s.swing = 0;
-            heroAnim.play('Sword_Attack', { once: true, speed: 1.6, then: moving === true ? 'Jog_Fwd_Loop' : 'Sword_Idle' });
-            play('swing', { volume: 0.6 });
-        }
-        if (s.swing >= 0)
-        {
-            s.swing += dt;
-            if (s.swing >= P.attackDelay)
+            s.roll -= dt;
+            hero.position.addScaledVector(rollDir, P.rollSpeed * dt);
+            hero.rotation.y = Math.atan2(rollDir.x, rollDir.z);
+            capy.pose.roll = (1 - Math.max(0, s.roll) / P.rollTime) * Math.PI * 2;
+            if (s.roll <= 0)
             {
-                s.swing = -1;
-                const forward = face.normalize();
-                const half = (P.attackArc / 2) * Math.PI / 180;
-                fx.burst(hero.position.clone().add(forward.clone().multiplyScalar(1.4)).setY(1), { tex: 'slash_02.png', color: 0xffffff, count: 3, speed: 1, size: 2.2, life: 0.2, up: 0, gravity: 0 });
-                for (const e of enemies.filter((en) => en.dead === 0))
-                {
-                    const to = e.obj.position.clone().sub(hero.position).setY(0);
-                    if (to.length() <= P.attackRange && forward.angleTo(to.normalize()) <= half)
-                    {
-                        damageEnemy(e, P.attackDamage, hero.position);
-                    }
-                }
+                capy.pose.roll = 0;
+                capy.pose.squashV = -6;
             }
         }
-        else if (s.hurtTimer <= 0 && heroAnim.name !== 'Sword_Attack')
+        else
         {
-            heroAnim.play(moving === true ? 'Jog_Fwd_Loop' : 'Sword_Idle');
+            const slow = s.reload > 0 ? 0.6 : 1;
+            hero.position.x += mx * P.speed * slow * dt;
+            hero.position.z += mz * P.speed * slow * dt;
+            hero.rotation.y = s.yaw + Math.PI;
+        }
+        hero.position.clampLength(0, data.arena.radius);
+
+        s.fireCd -= dt;
+        if (input.wasPressed('KeyR') === true)
+        {
+            startReload();
+        }
+        if (s.reload > 0)
+        {
+            s.reload -= dt;
+            capy.pose.shake = 1;
+            capy.pose.gunSpin = (1 - s.reload / P.reloadTime) * Math.PI * 4;
+            if (s.reload <= 0)
+            {
+                s.ammo = P.mag;
+                capy.pose.shake = 0;
+                capy.pose.gunSpin = 0;
+                ammoUi();
+            }
+        }
+        else if (input.mouse.left === true && s.fireCd <= 0 && s.roll <= 0)
+        {
+            if (s.ammo > 0)
+            {
+                fire();
+            }
+        }
+        if (input.mouse.clicked === true && s.ammo === 0 && s.reload <= 0)
+        {
+            play('empty', { volume: 0.4 });
+        }
+        s.moving = moving || s.roll > 0;
+    }
+
+    function updateBullets(dt)
+    {
+        for (let i = bullets.length - 1; i >= 0; --i)
+        {
+            const b = bullets[i];
+            const from = b.mesh.position.clone();
+            b.mesh.position.addScaledVector(b.vel, dt);
+            b.life -= dt;
+            let dead = b.life <= 0 || b.mesh.position.y < 0;
+            v.seg.copy(b.mesh.position).sub(from);
+            const len2 = v.seg.lengthSq();
+            for (const c of cats.list)
+            {
+                if (dead === true || c.dead > 0)
+                {
+                    continue;
+                }
+                cats.center(c, v.c);
+                const t = Math.max(0, Math.min(1, v.c.clone().sub(from).dot(v.seg) / len2));
+                const closest = from.clone().addScaledVector(v.seg, t);
+                if (closest.distanceTo(v.c) <= c.body.radius + 0.13)
+                {
+                    cats.hit(c, P.damage, b.vel.clone().setY(0).normalize());
+                    hitMarker();
+                    dead = true;
+                }
+            }
+            if (dead === true)
+            {
+                if (b.mesh.position.y < 0.1)
+                {
+                    fx.burst(b.mesh.position.clone().setY(0.1), { tex: 'spark_01.png', color: 0xffa040, count: 3, speed: 2 });
+                }
+                scene.remove(b.mesh);
+                bullets.splice(i, 1);
+            }
         }
     }
 
-    function updateEnemies(dt)
+    function hitMarker()
     {
-        for (let i = enemies.length - 1; i >= 0; --i)
+        const el = $('cross');
+        el.classList.remove('hit');
+        void el.offsetWidth;
+        el.classList.add('hit');
+    }
+
+    function updateOranges(dt)
+    {
+        for (let i = oranges.length - 1; i >= 0; --i)
         {
-            const e = enemies[i];
-            if (e.dead > 0)
+            const o = oranges[i];
+            o.life -= dt;
+            o.obj.position.y = 0.4 + Math.abs(Math.sin(o.life * 4)) * 0.3;
+            o.obj.rotation.y += dt * 3;
+            o.obj.visible = o.life > 2.5 || Math.sin(o.life * 20) > 0;
+            const near = o.obj.position.distanceTo(hero.position.clone().setY(0.4)) < data.pickups.orange.radius;
+            if (near === true && s.alive === true)
             {
-                e.dead -= dt;
-                if (e.dead <= 0)
-                {
-                    scene.remove(e.obj);
-                    enemies.splice(i, 1);
-                }
-                continue;
+                s.hp = Math.min(P.hp, s.hp + data.pickups.orange.heal);
+                ui.hp(s.hp / P.hp);
+                floatText(camera, o.obj.position, `+${data.pickups.orange.heal}`, { color: '#ffb347', size: 1.2 });
+                fx.burst(o.obj.position.clone(), { tex: 'star_06.png', color: 0xffb347, count: 8, speed: 3 });
+                play('pickup', { volume: 0.6 });
+                capy.pose.squashV = 7;
             }
-            const to = hero.position.clone().sub(e.obj.position).setY(0);
-            const dist = to.length();
-            e.obj.rotation.y = Math.atan2(to.x, to.z);
-            e.obj.position.addScaledVector(e.knock, dt);
-            e.knock.multiplyScalar(Math.exp(-dt * 8));
-            e.cooldown -= dt;
-            if (dist > e.def.attackRange)
+            if (near === true || o.life <= 0)
             {
-                e.obj.position.addScaledVector(to.normalize(), e.def.speed * dt);
-                if (e.anim.name !== 'walk' && e.cooldown < e.def.attackCooldown - 0.4)
-                {
-                    e.anim.play('walk', { speed: e.def.speed / 2 });
-                }
-            }
-            else if (e.cooldown <= 0 && s.alive === true)
-            {
-                e.cooldown = e.def.attackCooldown;
-                e.anim.play('attack-melee-right', { once: true, then: 'walk' });
-                hurtHero(e.def.damage);
+                scene.remove(o.obj);
+                oranges.splice(i, 1);
             }
         }
+    }
+
+    function clearAll()
+    {
+        cats.clear();
+        bullets.forEach((b) => scene.remove(b.mesh));
+        oranges.forEach((o) => scene.remove(o.obj));
+        bullets.length = 0;
+        oranges.length = 0;
     }
 
     return {
         get score() { return s.score; },
-        get level() { return s.waveIndex + 1; },
+        get level() { return s.wave + 1; },
         get alive() { return s.alive; },
 
         reset()
         {
-            clearEnemies();
-            Object.assign(s, { score: 0, hp: P.hp, alive: true, cooldown: 0, swing: -1, hurtTimer: 0, deadTimer: 0 });
-            hero.position.set(0, 0, 0);
-            heroAnim.play('Sword_Idle');
+            clearAll();
+            Object.assign(s, { score: 0, hp: P.hp, alive: true, won: false, endTimer: 0, nextWave: -1, kills: 0, yaw: 0, pitch: C.pitchStart, fireCd: 0, ammo: P.mag, reload: 0, roll: 0, rollCd: 0, invuln: 0, shake: 0, cheer: 0 });
+            s.look.dx = 0;
+            s.look.dy = 0;
+            Object.assign(capy.pose, { squash: 0, tilt: 0, roll: 0, shake: 0, stand: 0, gunSpin: 0, headTurn: 0, lean: 0 });
+            hero.position.set(0, 0, 8);
+            hero.rotation.set(0, Math.PI, 0);
             ui.hp(1);
             ui.score(0);
+            ammoUi();
             startWave(0);
         },
 
-        // 플레이 중에만 부른다. 끝나면 { over: true, score } 를 돌려준다
         update(dt)
         {
-            if (s.alive === false)
+            if (s.alive === false || s.won === true)
             {
-                s.deadTimer -= dt;
-                return s.deadTimer <= 0 ? { over: true, score: s.score, title: '쓰러졌다', note: `${s.waveIndex + 1} 웨이브` } : null;
+                cats.update(dt);
+                s.endTimer -= dt;
+                if (s.endTimer <= 0)
+                {
+                    return s.won === true
+                        ? { over: true, score: s.score, title: '세상을 구했다', note: `고양이 ${s.kills}마리를 날려 보냈다` }
+                        : { over: true, score: s.score, title: '카피바라가 뻗었다', note: `${s.wave + 1} 웨이브 · 고양이 ${s.kills}마리` };
+                }
+                return null;
             }
             updateHero(dt);
-            updateEnemies(dt);
-            s.spawnTimer -= dt;
-            if (s.toSpawn > 0 && s.spawnTimer <= 0)
+            if (DEBUG === true && input.wasPressed('KeyN') === true)
             {
-                spawnEnemy(s.waveRow);
-                s.toSpawn -= 1;
-                s.spawnTimer = s.waveRow.interval;
+                if (s.wave + 1 < data.waves.length)
+                {
+                    s.queue.length = 0;
+                }
+                s.escortLeft = 0;
+                cats.list.filter((c) => c.dead === 0).forEach((c) => cats.hit(c, 99999, new THREE.Vector3(0, 0, 1)));
             }
-            if (s.toSpawn === 0 && enemies.length === 0)
-            {
-                startWave(s.waveIndex + 1);
-            }
+            cats.update(dt);
+            updateBullets(dt);
+            updateOranges(dt);
+            updateSpawns(dt);
             return null;
         },
 
-        // 매 프레임(제목 · 일시정지 포함): 애니 · 효과 · 카메라. 일시정지면 dt = 0
+        // 매 프레임(제목 · 일시정지 포함): 몸짓 · 효과 · 카메라. 일시정지면 dt = 0
         view(dt)
         {
-            heroAnim.update(dt);
-            enemies.forEach((e) => e.anim.update(dt));
+            const p = capy.pose;
+            s.cheer -= dt;
+            const dead = s.alive === false;
+            spring(p, 'squash', 0, dt);
+            spring(p, 'tilt', dead === true ? Math.PI * 0.95 : 0, dt, 90, 7);
+            spring(p, 'stand', s.cheer > 0 || s.won === true ? 1 : 0, dt, 80, 8);
+            // 멍: 가만히 서 있으면 가끔 고개를 홱 돌려 카메라를 본다
+            const idleStare = s.moving !== true && Math.sin(p.t * 0.7) > 0.85;
+            spring(p, 'headTurn', idleStare === true ? Math.PI * 0.85 : 0, dt, 50, 6);
+            capy.apply(dt, s.moving === true && dead === false, dead);
             fx.update(dt);
-            world.follow(hero.position, dt, dt === 0);
+            bannerTimer -= dt;
+            if (bannerTimer <= 0)
+            {
+                $('banner').classList.add('hidden');
+            }
+            aimRay();
+            camera.position.copy(v.cam);
+            if (s.shake > 0)
+            {
+                camera.position.x += (Math.random() - 0.5) * s.shake * 0.5;
+                camera.position.y += (Math.random() - 0.5) * s.shake * 0.5;
+                s.shake = Math.max(0, s.shake - dt * 3);
+            }
+            camera.lookAt(v.anchor.clone().addScaledVector(v.dir, 10));
+            world.sun.position.copy(hero.position).add(new THREE.Vector3(14, 26, 10));
+            world.sun.target.position.copy(hero.position);
         },
     };
 }
-
-

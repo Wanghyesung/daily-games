@@ -22,3 +22,16 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; c
 button { pointer-events: auto; font: inherit; font-size: 2.2vh; font-weight: 700; padding: 1.4vh 3vw; color: #10141a; background: #ffd166; border: 0; border-radius: 4px; cursor: pointer; }
 button:hover, button:focus { background: #ffe08a; outline: 2px solid #fff; }
 kbd { font-size: 1.4vh; padding: 0.2vh 0.5vw; border: 1px solid #10141a55; border-radius: 3px; margin-left: 0.6vw; }
+
+.panel.ammo { top: auto; bottom: 6vh; right: 1.6vw; text-align: right; min-width: 10vw; }
+#ammo.low { color: #ff7a5c; }
+#cross { position: absolute; left: 50%; top: 50%; width: 2.4vh; height: 2.4vh; margin: -1.2vh 0 0 -1.2vh; border: 2px solid rgba(255, 255, 255, 0.9); border-radius: 50%; box-shadow: 0 0 0 1px #0006; }
+#cross::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #ffb347; border-radius: 50%; }
+#cross.hit { animation: hit 0.18s ease-out; }
+@keyframes hit { 0% { transform: scale(1.7); border-color: #ff5a3c; } 100% { transform: scale(1); } }
+#banner { position: absolute; left: 50%; top: 22vh; transform: translateX(-50%); text-align: center; text-shadow: 0 0.4vh 0 #0008; white-space: nowrap; }
+#banner-big { font-size: 6vh; font-weight: 900; color: #ffd166; }
+#banner-small { font-size: 2.2vh; margin-top: 0.8vh; }
+#hurt { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 14vh rgba(255, 40, 40, 0.8); }
+#hurt.on { animation: hurt 0.45s ease-out; }
+@keyframes hurt { 0% { opacity: 1; } 100% { opacity: 0; } }
