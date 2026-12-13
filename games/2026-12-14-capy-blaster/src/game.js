@@ -3,48 +3,13 @@
 import * as THREE from 'three';
 import { flash } from './engine/assets.js';
 import { play } from './engine/sfx.js';
-import { createParticles, floatText } from './engine/fx.js';
+import { createParticles } from './engine/fx.js';
 import { buildArena } from './arena.js';
-import { buildCapybara, buildOrange, spring } from './critters.js';
+import { buildCapybara, spring } from './critters.js';
+import { createShots } from './shots.js';
 import { createCats } from './cats.js';
 
-export const INFO = {
-    title: '귤총 카피바라',
-    sub: '머리에 총을 묶은 카피바라가 양아치 고양이 패거리에게서 세상을 구한다',
-    help: 'WASD 이동 · 마우스 시점 · 왼쪽 클릭 쏘기 · R 장전 · Space 통굴리기 · Esc 일시정지 · M 소리',
-    world: { sky: 0xa8d4f0, fog: [40, 95], fov: 62, shadowSize: 26, exposure: 1.05 },
-};
-
-// lib/assets 기준 경로
-export const MODELS = {
-    gun: 'kenney/blaster-kit/blaster-d.glb',
-    houseA: 'kenney/city-kit-suburban/building-type-a.glb',
-    houseB: 'kenney/city-kit-suburban/building-type-b.glb',
-    houseC: 'kenney/city-kit-suburban/building-type-c.glb',
-    houseD: 'kenney/city-kit-suburban/building-type-d.glb',
-    houseE: 'kenney/city-kit-suburban/building-type-e.glb',
-    houseF: 'kenney/city-kit-suburban/building-type-f.glb',
-    houseG: 'kenney/city-kit-suburban/building-type-g.glb',
-    houseH: 'kenney/city-kit-suburban/building-type-h.glb',
-    treeL: 'kenney/city-kit-suburban/tree-large.glb',
-    treeS: 'kenney/city-kit-suburban/tree-small.glb',
-};
-
-export const SOUNDS = {
-    shoot: ['audio/sci-fi-sounds/laserSmall_000.ogg', 'audio/sci-fi-sounds/laserSmall_001.ogg', 'audio/sci-fi-sounds/laserSmall_002.ogg'],
-    hit: ['audio/impact-sounds/impactSoft_medium_000.ogg', 'audio/impact-sounds/impactSoft_medium_001.ogg', 'audio/impact-sounds/impactSoft_medium_002.ogg'],
-    pop: ['audio/impact-sounds/impactPunch_heavy_000.ogg', 'audio/impact-sounds/impactPunch_heavy_001.ogg'],
-    hurt: 'audio/impact-sounds/impactPlate_heavy_000.ogg',
-    swipe: 'audio/rpg-audio/knifeSlice.ogg',
-    throw: 'audio/rpg-audio/cloth1.ogg',
-    splat: 'audio/sci-fi-sounds/slime_000.ogg',
-    slam: 'audio/sci-fi-sounds/lowFrequency_explosion_000.ogg',
-    reload: 'audio/interface-sounds/switch_002.ogg',
-    empty: 'audio/interface-sounds/error_004.ogg',
-    roll: 'audio/impact-sounds/footstep_grass_000.ogg',
-    pickup: 'audio/interface-sounds/confirmation_002.ogg',
-    wave: 'audio/interface-sounds/confirmation_001.ogg',
-};
+export { INFO, MODELS, SOUNDS } from './content.js';
 
 const $ = (id) => document.getElementById(id);
 // 디버그: 주소에 ?debug=1 을 붙이면 N 키로 이번 웨이브를 바로 끝낸다 (왕초 확인용)
@@ -67,11 +32,7 @@ export function createGame({ world, input, data, rng, ui })
     const s = { score: 0, hp: P.hp, alive: true, wave: 0, queue: [], spawnTimer: 0, escortLeft: 0, escortTimer: 0, nextWave: -1, won: false, endTimer: 0, kills: 0,
         yaw: 0, pitch: C.pitchStart, fireCd: 0, ammo: P.mag, reload: 0, roll: 0, rollCd: 0, invuln: 0, shake: 0, cheer: 0, look: { dx: 0, dy: 0 } };
     const rollDir = new THREE.Vector3();
-    const bullets = [];
-    const oranges = [];
     const v = { dir: new THREE.Vector3(), cam: new THREE.Vector3(), anchor: new THREE.Vector3(), aim: new THREE.Vector3(), muzzle: new THREE.Vector3(), c: new THREE.Vector3(), seg: new THREE.Vector3() };
-    const bulletGeo = new THREE.SphereGeometry(0.13, 10, 8);
-    const bulletMat = new THREE.MeshStandardMaterial({ color: 0xffa020, emissive: 0xff7a00, emissiveIntensity: 2 });
 
     window.addEventListener('mousemove', (e) => { s.look.dx += e.movementX ?? 0; s.look.dy += e.movementY ?? 0; });
 
@@ -86,11 +47,7 @@ export function createGame({ world, input, data, rng, ui })
             ui.score(s.score);
             if (rng() < data.pickups.orange.chance && cat.type !== 'boss')
             {
-                const o = buildOrange();
-                o.position.copy(cat.body.root.position).setY(0.4);
-                o.position.clampLength(0, data.arena.radius - 1);
-                scene.add(o);
-                oranges.push({ obj: o, life: data.pickups.orange.life });
+                shots.dropOrange(cat.body.root.position);
             }
             if (cat.type === 'boss')
             {
@@ -100,6 +57,10 @@ export function createGame({ world, input, data, rng, ui })
             }
         },
     });
+
+    const shots = createShots({ scene, camera, data, fx, cats, hero, capy,
+        heal(n) { s.hp = Math.min(P.hp, s.hp + n); ui.hp(s.hp / P.hp); },
+        canPick: () => s.alive === true });
 
     let bannerTimer = 0;
     function banner(big, small)
@@ -249,10 +210,7 @@ export function createGame({ world, input, data, rng, ui })
         capy.muzzle(v.muzzle);
         const target = aimPoint();
         const dir = target.clone().sub(v.muzzle).normalize();
-        const mesh = new THREE.Mesh(bulletGeo, bulletMat);
-        mesh.position.copy(v.muzzle);
-        scene.add(mesh);
-        bullets.push({ mesh, vel: dir.multiplyScalar(P.bulletSpeed), life: P.bulletLife });
+        shots.fire(v.muzzle, dir);
         fx.burst(v.muzzle, { tex: 'muzzle_02.png', color: 0xffd080, count: 2, speed: 0.5, size: 0.9, life: 0.08, up: 0, gravity: 0 });
         capy.pose.squashV = (capy.pose.squashV ?? 0) - 5;   // 반동에 몸이 납작
         s.shake = Math.min(1.2, s.shake + 0.05);
@@ -350,87 +308,10 @@ export function createGame({ world, input, data, rng, ui })
         s.moving = moving || s.roll > 0;
     }
 
-    function updateBullets(dt)
-    {
-        for (let i = bullets.length - 1; i >= 0; --i)
-        {
-            const b = bullets[i];
-            const from = b.mesh.position.clone();
-            b.mesh.position.addScaledVector(b.vel, dt);
-            b.life -= dt;
-            let dead = b.life <= 0 || b.mesh.position.y < 0;
-            v.seg.copy(b.mesh.position).sub(from);
-            const len2 = v.seg.lengthSq();
-            for (const c of cats.list)
-            {
-                if (dead === true || c.dead > 0)
-                {
-                    continue;
-                }
-                cats.center(c, v.c);
-                const t = Math.max(0, Math.min(1, v.c.clone().sub(from).dot(v.seg) / len2));
-                const closest = from.clone().addScaledVector(v.seg, t);
-                if (closest.distanceTo(v.c) <= c.body.radius + 0.13)
-                {
-                    cats.hit(c, P.damage, b.vel.clone().setY(0).normalize());
-                    hitMarker();
-                    dead = true;
-                }
-            }
-            if (dead === true)
-            {
-                if (b.mesh.position.y < 0.1)
-                {
-                    fx.burst(b.mesh.position.clone().setY(0.1), { tex: 'spark_01.png', color: 0xffa040, count: 3, speed: 2 });
-                }
-                scene.remove(b.mesh);
-                bullets.splice(i, 1);
-            }
-        }
-    }
-
-    function hitMarker()
-    {
-        const el = $('cross');
-        el.classList.remove('hit');
-        void el.offsetWidth;
-        el.classList.add('hit');
-    }
-
-    function updateOranges(dt)
-    {
-        for (let i = oranges.length - 1; i >= 0; --i)
-        {
-            const o = oranges[i];
-            o.life -= dt;
-            o.obj.position.y = 0.4 + Math.abs(Math.sin(o.life * 4)) * 0.3;
-            o.obj.rotation.y += dt * 3;
-            o.obj.visible = o.life > 2.5 || Math.sin(o.life * 20) > 0;
-            const near = o.obj.position.distanceTo(hero.position.clone().setY(0.4)) < data.pickups.orange.radius;
-            if (near === true && s.alive === true)
-            {
-                s.hp = Math.min(P.hp, s.hp + data.pickups.orange.heal);
-                ui.hp(s.hp / P.hp);
-                floatText(camera, o.obj.position, `+${data.pickups.orange.heal}`, { color: '#ffb347', size: 1.2 });
-                fx.burst(o.obj.position.clone(), { tex: 'star_06.png', color: 0xffb347, count: 8, speed: 3 });
-                play('pickup', { volume: 0.6 });
-                capy.pose.squashV = 7;
-            }
-            if (near === true || o.life <= 0)
-            {
-                scene.remove(o.obj);
-                oranges.splice(i, 1);
-            }
-        }
-    }
-
     function clearAll()
     {
         cats.clear();
-        bullets.forEach((b) => scene.remove(b.mesh));
-        oranges.forEach((o) => scene.remove(o.obj));
-        bullets.length = 0;
-        oranges.length = 0;
+        shots.clear();
     }
 
     return {
@@ -478,8 +359,7 @@ export function createGame({ world, input, data, rng, ui })
                 cats.list.filter((c) => c.dead === 0).forEach((c) => cats.hit(c, 99999, new THREE.Vector3(0, 0, 1)));
             }
             cats.update(dt);
-            updateBullets(dt);
-            updateOranges(dt);
+            shots.update(dt);
             updateSpawns(dt);
             return null;
         },

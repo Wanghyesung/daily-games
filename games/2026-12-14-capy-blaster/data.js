@@ -4,7 +4,7 @@ export const DATA = {
     player: { hp: 100, height: 1.0, speed: 5.2, rollSpeed: 11, rollTime: 0.45, rollCooldown: 0.9, fireRate: 0.14, mag: 12, reloadTime: 1.1, damage: 10, bulletSpeed: 42, bulletLife: 1.2, hurtInvuln: 0.6 },
 
     // 카메라 · 마우스
-    camera: { distance: 4.6, height: 1.6, shoulder: 1.0, sensitivity: 0.0032, pitchMin: -0.25, pitchMax: 0.75, pitchStart: 0.12, fov: 62 },
+    camera: { distance: 4.6, height: 1.6, shoulder: 1.0, sensitivity: 0.0032, pitchMin: -0.25, pitchMax: 0.55, pitchStart: 0.12, fov: 62 },
 
     // 양아치 고양이 — 한 줄 = 한 종. ranged 면 멀리서 생선을 던진다, slam 이면 뛰어올라 내려찍는다
     cats: {
