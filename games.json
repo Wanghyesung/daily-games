@@ -1,5 +1,25 @@
 [
   {
+    "id": "2026-12-15-clown-ward",
+    "title": "삐에로 병동",
+    "date": "2026-12-15",
+    "genre": "쿼터뷰 손전등 공포 도주",
+    "summary": "불을 켜면 길이 보이고 그 녀석도 나를 본다 — 손전등 하나로 열쇠를 모아 삐에로가 도는 폐쇄병동 세 층을 빠져나가라",
+    "inspiredBy": [
+      {
+        "name": "폐쇄병동 삐에로 도주",
+        "why": "어두운 폐쇄병동에서 손전등 하나만 들고 삐에로를 피해 도망가는 공포"
+      }
+    ],
+    "fromBrief": 8,
+    "stat": {
+      "value": "3",
+      "label": "층"
+    },
+    "status": "new",
+    "version": 1
+  },
+  {
     "id": "2026-12-14-capy-blaster",
     "title": "귤총 카피바라",
     "date": "2026-12-14",
@@ -16,8 +36,9 @@
       "value": "8",
       "label": "웨이브"
     },
-    "status": "new",
-    "version": 1
+    "status": "archived",
+    "version": 1,
+    "feedbackSeen": "2026-12-14T09:20:33Z"
   },
   {
     "id": "2026-12-13-bone-dice",
