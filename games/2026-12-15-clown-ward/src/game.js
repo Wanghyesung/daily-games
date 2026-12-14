@@ -8,6 +8,8 @@ import { createParticles, floatText } from './engine/fx.js';
 import { buildWard } from './ward.js';
 import { createClown } from './clown.js';
 import { createHud } from './hud.js';
+import { furnish } from './floor.js';
+import { createTorch } from './torch.js';
 
 export const INFO = {
     title: '삐에로 병동',
@@ -16,34 +18,8 @@ export const INFO = {
     world: { sky: 0x040507, fog: [17, 34], offset: [0, 14, 7.5], fov: 42, bloom: 0.7, exposure: 1.1, envIntensity: 0.03, shadowSize: 4 },
 };
 
-export const MODELS = {
-    hero: 'kenney/mini-characters/character-male-b.glb',
-    clown: 'quaternius/ubc-male.glb',
-    clownAnims: 'quaternius/ual-animations.glb',
-    bed: 'kenney/space-station-kit/bed-single.glb',
-    locker: 'kenney/space-station-kit/container-tall.glb',
-    wheelchair: 'kenney/mini-characters/wheelchair.glb',
-    defib: 'kenney/mini-characters/aid-defibrillator-red.glb',
-    key: 'kenney/mini-dungeon/key.glb',
-    door: 'kenney/space-station-kit/door-single.glb',
-};
-
-export const SOUNDS = {
-    step: ['audio/impact-sounds/footstep_concrete_000.ogg', 'audio/impact-sounds/footstep_concrete_001.ogg', 'audio/impact-sounds/footstep_concrete_002.ogg'],
-    clownStep: ['audio/impact-sounds/footstep_wood_000.ogg', 'audio/impact-sounds/footstep_wood_001.ogg', 'audio/impact-sounds/footstep_wood_002.ogg'],
-    key: 'audio/rpg-audio/handleCoins.ogg',
-    battery: 'audio/interface-sounds/switch_002.ogg',
-    toggle: 'audio/interface-sounds/switch_005.ogg',
-    stun: 'audio/sci-fi-sounds/forceField_001.ogg',
-    spotted: ['audio/interface-sounds/glitch_002.ogg', 'audio/interface-sounds/glitch_004.ogg'],
-    caught: 'audio/impact-sounds/impactPunch_heavy_001.ogg',
-    heart: 'audio/impact-sounds/impactSoft_heavy_000.ogg',
-    locker: ['audio/rpg-audio/doorClose_1.ogg', 'audio/rpg-audio/doorOpen_1.ogg'],
-    door: 'audio/rpg-audio/doorOpen_2.ogg',
-    creak: ['audio/rpg-audio/creak1.ogg', 'audio/rpg-audio/creak2.ogg', 'audio/rpg-audio/creak3.ogg'],
-};
-
-const PROPS = [['bed', 0.8, 0.8], ['wheelchair', 1.0, 0.5], ['defib', 0.7, 0.35]];
+// 모델 · 소리 목록은 content.js
+export { MODELS, SOUNDS } from './content.js';
 
 export function createGame({ world, input, data, rng, ui })
 {
@@ -54,33 +30,12 @@ export function createGame({ world, input, data, rng, ui })
     const fx = createParticles(scene);
     const hud = createHud(ui);
 
-    // 어둠: 하늘빛 · 해를 거의 끈다. 빛은 손전등 · 발밑 · 비상구 등뿐
-    world.hemi.intensity = K.ambient;
-    world.hemi.color.set(0x8090b0);
-    world.hemi.groundColor.set(0x101010);
-    world.sun.intensity = 0;
-    world.sun.castShadow = false;
-    scene.environmentIntensity = K.env;
 
     const hero = spawn('hero', { height: P.height, shadow: false });   // 손전등이 몸 안에서 나와서 몸은 그림자를 만들지 않는다
     scene.add(hero);
     const heroAnim = animator(hero, clipsOf('hero'));
     heroAnim.play('idle');
-    const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0x30343a, emissive: 0xfff2c0, emissiveIntensity: 0.4 }));
-    torch.rotation.x = Math.PI / 2;
-    torch.position.set(0.18, 0.62, 0.3);
-    hero.add(torch);
-    const self = new THREE.PointLight(0xc8d4ff, K.self, K.selfRange, 2);
-    self.position.set(0, 2.6, 0.6);
-    hero.add(self);
-
-    // 손전등: 그림자 있는 스포트라이트 (벽 너머로 새지 않는다)
-    const spot = new THREE.SpotLight(0xfff1cf, L.intensity, L.range, THREE.MathUtils.degToRad(L.angle / 2), 0.45, 1.3);
-    spot.castShadow = true;
-    spot.shadow.mapSize.setScalar(world.software === true ? 256 : 1024);
-    spot.shadow.camera.near = 0.2;
-    spot.shadow.bias = -0.002;
-    scene.add(spot, spot.target);
+    const torch = createTorch(world, hero, L, K);
 
     const clown = createClown(scene, data.clown);
     const exitLight = new THREE.PointLight(0xff2a2a, K.exit, K.exitRange, 1.5);
@@ -93,12 +48,10 @@ export function createGame({ world, input, data, rng, ui })
     let items = [];
     let lockers = [];
     let exitPos = new THREE.Vector3();
-    let door = null;
 
     function clearFloor()
     {
         ward?.dispose();
-        items.forEach((it) => scene.remove(it.obj));
         items = [];
         lockers = [];
     }
@@ -109,62 +62,12 @@ export function createGame({ world, input, data, rng, ui })
         const row = data.floors[i];
         s.floor = i;
         ward = buildWard(scene, row, rng);
-        const all = [];
-        for (let y = 0; y < row.rows; ++y)
-        {
-            for (let x = 0; x < row.cols; ++x)
-            {
-                all.push([x, y]);
-            }
-        }
-        // 비상구: 시작 칸(0, 0)에서 가장 먼 가장자리 칸의 바깥 벽
-        const { dist } = ward.bfs(0, 0);
-        const edge = all.filter(([x, y]) => x === 0 || y === 0 || x === row.cols - 1 || y === row.rows - 1);
-        const [ex, ey] = edge.reduce((a, b) => (dist[b[1] * row.cols + b[0]] > dist[a[1] * row.cols + a[0]] ? b : a));
-        const c = ward.center(ex, ey);
-        const side = ex === row.cols - 1 ? [1, 0] : ey === row.rows - 1 ? [0, 1] : ex === 0 ? [-1, 0] : [0, -1];
-        exitPos = new THREE.Vector3(c.x + side[0] * (row.cell / 2 - 0.8), 0, c.z + side[1] * (row.cell / 2 - 0.8));
-        door = spawn('door', { height: 2.2 });
-        door.position.set(c.x + side[0] * (row.cell / 2 - 0.2), 0, c.z + side[1] * (row.cell / 2 - 0.2));
-        door.rotation.y = Math.atan2(-side[0], -side[1]);
-        ward.group.add(door);
+        const f = furnish(ward, row, rng);
+        items = f.items;
+        lockers = f.lockers;
+        exitPos = f.exitPos;
         exitLight.position.set(exitPos.x, 2.2, exitPos.z);
         exitLight.color.set(0xff2a2a);
-
-        // 소품 · 사물함은 칸 모서리에, 열쇠는 시작 칸이 아닌 서로 다른 칸에
-        const slots = [];
-        all.forEach(([x, y]) => [0, 1, 2, 3].forEach((k) => slots.push([x, y, k])));
-        shuffle(slots);
-        const used = new Set();
-        const take = () =>
-        {
-            const sl = slots.pop();
-            used.add(`${sl[0]},${sl[1]}`);
-            return ward.spotIn(sl[0], sl[1], sl[2]);
-        };
-        for (let k = 0; k < row.lockers; ++k)
-        {
-            const p = take();
-            const obj = ward.addProp('locker', 2.0, p, 0.5);
-            obj.rotation.y = Math.atan2(ward.center(...ward.cellOf(p)).x - p.x, ward.center(...ward.cellOf(p)).z - p.z);
-            lockers.push({ obj, pos: p });
-        }
-        for (let k = 0; k < row.props; ++k)
-        {
-            const [key, h, r] = PROPS[k % PROPS.length];
-            ward.addProp(key, h, take(), r);
-        }
-        const cells = shuffle(all.filter(([x, y]) => x + y > 0));
-        for (let k = 0; k < row.keys; ++k)
-        {
-            const [x, y] = cells[k % cells.length];
-            addItem('key', ward.spotIn(x, y));
-        }
-        for (let k = 0; k < row.batteries; ++k)
-        {
-            const [x, y] = cells[(row.keys + k) % cells.length];
-            addItem('battery', ward.spotIn(x, y));
-        }
         s.keys = 0;
         s.need = row.keys;
         s.open = false;
@@ -172,45 +75,11 @@ export function createGame({ world, input, data, rng, ui })
         hero.visible = true;
         s.hidden = null;
         // 삐에로는 시작 칸에서 먼 칸에서 기다린다
-        const far = all.filter(([x, y]) => dist[y * row.cols + x] >= Math.max(2, Math.floor((row.cols + row.rows) / 2)));
-        const [cx, cy] = far.length > 0 ? far[Math.floor(rng() * far.length)] : [row.cols - 1, row.rows - 1];
-        clown.place(ward.center(cx, cy), row, data.clown.startDelay);
+        clown.place(f.clownAt, row, data.clown.startDelay);
         hud.floor(row.name);
         hud.keys(0, s.need);
         hud.banner(row.name, '열쇠를 모아 빨간 비상구로');
         world.follow(hero.position, 0, true);
-    }
-
-    function shuffle(arr)
-    {
-        for (let i = arr.length - 1; i > 0; --i)
-        {
-            const j = Math.floor(rng() * (i + 1));
-            [arr[i], arr[j]] = [arr[j], arr[i]];
-        }
-        return arr;
-    }
-
-    function addItem(kind, pos)
-    {
-        let obj;
-        if (kind === 'key')
-        {
-            obj = spawn('key', { height: 0.5 });
-            obj.traverse((o) => { if (o.isMesh === true) { o.material.color.set(0xffc93c); o.material.emissive.set(0xffa000); o.material.emissiveIntensity = 0.35; } });
-        }
-        else
-        {
-            obj = new THREE.Group();
-            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.36, 12), new THREE.MeshStandardMaterial({ color: 0x35d06a, emissive: 0x1a8a3a, emissiveIntensity: 0.35 }));
-            body.position.y = 0.18;
-            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 8), new THREE.MeshStandardMaterial({ color: 0xdddddd }));
-            cap.position.y = 0.39;
-            obj.add(body, cap);
-        }
-        obj.position.copy(pos);
-        scene.add(obj);
-        items.push({ kind, obj, base: pos.clone(), t: rng() * 6 });
     }
 
     // 사물함 · 줍기 — E 하나로. 가장 가까운 것 하나
@@ -258,7 +127,7 @@ export function createGame({ world, input, data, rng, ui })
             return;
         }
         const at = n.it.obj.position.clone().setY(0.6);
-        scene.remove(n.it.obj);
+        n.it.obj.removeFromParent();
         items.splice(items.indexOf(n.it), 1);
         heroAnim.play('pick-up', { once: true, speed: 2, then: 'idle' });
         if (n.type === 'key')
@@ -465,6 +334,7 @@ export function createGame({ world, input, data, rng, ui })
             Object.assign(s, { score: 0, lives: P.hp, alive: true, deadTimer: 0, battery: L.battery, lightOn: true, stunAcc: 0, safe: 0, hidden: null, seenHiding: false });
             hud.score(0);
             hud.lives(s.lives);
+            hud.fear(0);
             heroAnim.play('idle');
             buildFloor(0);
         },
@@ -474,6 +344,7 @@ export function createGame({ world, input, data, rng, ui })
             if (s.alive === false)
             {
                 s.deadTimer -= dt;
+                hud.fear(0);
                 return s.deadTimer <= 0 ? { over: true, score: s.score, title: '삐에로에게 잡혔다', note: `${s.floor + 1}층 · 열쇠 ${s.keys}/${s.need}` } : null;
             }
             updateHero(dt);
@@ -486,6 +357,7 @@ export function createGame({ world, input, data, rng, ui })
                 if (s.floor + 1 >= data.floors.length)
                 {
                     s.score += s.lives * data.score.lifeLeft;
+                    hud.fear(0);
                     return { over: true, score: s.score, title: '탈출했다', note: `남은 목숨 ${s.lives}` };
                 }
                 buildFloor(s.floor + 1);
@@ -511,22 +383,7 @@ export function createGame({ world, input, data, rng, ui })
                 it.obj.rotation.y += dt * 1.5;
             }
             exitLight.intensity = K.exit * (s.open === true ? 1 : 0.6 + Math.sin(performance.now() / 180) * 0.4);
-            // 손전등 빛: 꺼짐 · 깜빡임(배터리 적음) · 집중광(좁고 밝음)
-            const lit = s.lightOn === true && s.battery > 0 && s.hidden === null && s.alive === true;
-            const flicker = lit === true && s.battery < L.flickerBelow && Math.random() < 0.12 ? 0.15 : 1;
-            spot.intensity = lit === true ? (s.focus === true ? L.focusIntensity : L.intensity) * flicker : 0;
-            spot.angle = THREE.MathUtils.degToRad((s.focus === true ? L.focusAngle : L.angle) / 2);
-            spot.distance = s.focus === true ? L.focusRange : L.range;
-            const from = hero.position.clone().setY(1.0);
-            spot.position.copy(from);
-            const dir = aimPoint.clone().sub(hero.position).setY(0);
-            if (dir.lengthSq() < 1)
-            {
-                dir.set(Math.sin(hero.rotation.y), 0, Math.cos(hero.rotation.y));
-            }
-            dir.normalize();
-            spot.target.position.copy(hero.position).addScaledVector(dir, spot.distance * 0.7).setY(0);
-            self.intensity = s.hidden === null ? K.self : 0;
+            torch.update(s, aimPoint);
         },
     };
 }

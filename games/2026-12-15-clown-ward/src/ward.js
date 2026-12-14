@@ -112,7 +112,7 @@ export function buildWard(scene, row, rng)
     addWall(W / 2, -H / 2, W / 2, H / 2);
 
     // 그리기: 벽은 상자 하나를 여러 번(InstancedMesh) — 그림자를 드리워 손전등 빛이 벽 너머로 새지 않는다
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x9fb5aa, roughness: 0.9 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x9fb5aa, emissive: 0x0e1513, roughness: 0.9 });   // 어둠 속에서도 벽 윤곽은 희미하게
     const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), wallMat, boxes.length);
     const m = new THREE.Matrix4();
     boxes.forEach((b, i) =>
@@ -126,7 +126,7 @@ export function buildWard(scene, row, rng)
     const tex = TILE.clone();
     tex.repeat.set(W / 2, H / 2);
     tex.needsUpdate = true;
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W + 8, H + 8), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W + 1, H + 1), new THREE.MeshStandardMaterial({ map: tex, color: 0xb0b0b0, roughness: 0.85 }));
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     group.add(floor);
