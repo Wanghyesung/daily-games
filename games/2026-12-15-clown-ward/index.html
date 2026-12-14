@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>게임 제목</title>
+<title>삐에로 병동</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
@@ -13,19 +13,28 @@
 <body>
 <canvas id="view"></canvas>
 
+<div id="fear"></div>
+<div id="hitflash" class="hidden"></div>
 <div id="hud" class="hidden">
   <div class="panel left">
-    <div class="label">체력</div>
+    <div class="label">손전등</div>
     <div class="meter"><i id="hp"></i></div>
-    <div class="label small" id="wave">1 웨이브</div>
+    <div class="label small">목숨 <span id="lives"></span></div>
+    <div class="label small" id="wave">1층</div>
   </div>
-  <div class="panel right"><div class="label">점수</div><div id="score" class="big">0</div></div>
-  <div id="help">WASD 이동 · 마우스 조준 · 왼쪽 클릭 공격 · Esc 일시정지 · M 소리</div>
+  <div class="panel right">
+    <div class="label">열쇠</div><div id="keys" class="big">0 / 3</div>
+    <div class="label small">점수 <b id="score">0</b></div>
+  </div>
+  <div id="alert" class="hidden">들켰다</div>
+  <div id="banner" class="hidden"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="help">WASD 걷기 · Shift 달리기 · 마우스 비추기 · 왼쪽 클릭 꾹 집중광 · F 손전등 · E 줍기/숨기 · Esc 일시정지 · M 소리</div>
 </div>
 
 <div id="screen" class="screen">
   <div class="card">
-    <h1 id="title">게임 제목</h1>
+    <h1 id="title">삐에로 병동</h1>
     <p id="sub">한 줄 소개</p>
     <button id="go" type="button">시작 <kbd>Enter</kbd></button>
     <p id="best" class="small"></p>
