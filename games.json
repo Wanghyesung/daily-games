@@ -1,5 +1,26 @@
 [
   {
+    "id": "2026-12-16-crystal-watch",
+    "title": "수정 언덕 파수꾼",
+    "date": "2026-12-16",
+    "genre": "쿼터뷰 낮 건설 · 밤 방어 액션",
+    "summary": "낮에는 수정탑 둘레에 탑을 짓고, 밤에는 쏟아지는 UFO 를 직접 쏘며 떨어진 수정을 주워 6밤을 버텨라",
+    "inspiredBy": [
+      {
+        "name": "Thronefall",
+        "url": "https://store.steampowered.com/app/2239150/Thronefall/",
+        "score": "Steam 긍정 96% (19,819)"
+      }
+    ],
+    "fromBrief": null,
+    "stat": {
+      "value": "6",
+      "label": "밤"
+    },
+    "status": "new",
+    "version": 1
+  },
+  {
     "id": "2026-12-15-clown-ward",
     "title": "삐에로 병동",
     "date": "2026-12-15",
