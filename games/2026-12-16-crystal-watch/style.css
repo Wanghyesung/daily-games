@@ -22,3 +22,17 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1117; c
 button { pointer-events: auto; font: inherit; font-size: 2.2vh; font-weight: 700; padding: 1.4vh 3vw; color: #10141a; background: #ffd166; border: 0; border-radius: 4px; cursor: pointer; }
 button:hover, button:focus { background: #ffe08a; outline: 2px solid #fff; }
 kbd { font-size: 1.4vh; padding: 0.2vh 0.5vw; border: 1px solid #10141a55; border-radius: 3px; margin-left: 0.6vw; }
+
+/* 수정 언덕 파수꾼 */
+.meter.core i { background: linear-gradient(90deg, #2a9fd6, #7fe3ff); }
+.panel .label + .meter + .label { margin-top: 0.8vh; }
+.big.gem { color: #7fe3ff; }
+.mid { font-size: 2.6vh; font-weight: 800; }
+#tip { position: absolute; bottom: 7vh; left: 50%; transform: translateX(-50%); font-size: 2vh; font-weight: 700; padding: 0.8vh 1.4vw; background: rgba(10, 14, 20, 0.75); border: 1px solid #7fe3ff88; border-radius: 4px; color: #dff8ff; white-space: nowrap; }
+#banner { position: absolute; top: 24vh; left: 50%; transform: translateX(-50%); font-size: 4vh; font-weight: 900; text-shadow: 0 0.4vh 0 #000a; opacity: 0; white-space: nowrap; }
+#banner.show { animation: banner 2.6s ease-out forwards; }
+@keyframes banner { 0% { opacity: 0; transform: translate(-50%, 2vh); } 12% { opacity: 1; transform: translate(-50%, 0); } 75% { opacity: 1; } 100% { opacity: 0; } }
+#edge { position: absolute; inset: 0; opacity: 0; }
+#edge.hurt { box-shadow: inset 0 0 12vh #ff2a2acc; animation: edge 0.5s ease-out forwards; }
+#edge.core-hit { box-shadow: inset 0 0 5vh #3fb8ff66; animation: edge 0.4s ease-out forwards; }
+@keyframes edge { 0% { opacity: 1; } 100% { opacity: 0; } }

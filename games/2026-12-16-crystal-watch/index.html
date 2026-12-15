@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>게임 제목</title>
+<title>수정 언덕 파수꾼</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
@@ -15,17 +15,23 @@
 
 <div id="hud" class="hidden">
   <div class="panel left">
-    <div class="label">체력</div>
+    <div class="label">파수꾼</div>
     <div class="meter"><i id="hp"></i></div>
-    <div class="label small" id="wave">1 웨이브</div>
+    <div class="label">수정탑</div>
+    <div class="meter core"><i id="core"></i></div>
+    <div class="label small" id="wave">1번째 낮</div>
+    <div class="label small" id="day"></div>
   </div>
-  <div class="panel right"><div class="label">점수</div><div id="score" class="big">0</div></div>
+  <div class="panel right"><div class="label">수정</div><div id="crystal" class="big gem">0</div><div class="label">점수</div><div id="score" class="mid">0</div></div>
+  <div id="tip" class="hidden"></div>
+  <div id="banner"></div>
+  <div id="edge"></div>
   <div id="help">WASD 이동 · 마우스 조준 · 왼쪽 클릭 공격 · Esc 일시정지 · M 소리</div>
 </div>
 
 <div id="screen" class="screen">
   <div class="card">
-    <h1 id="title">게임 제목</h1>
+    <h1 id="title">수정 언덕 파수꾼</h1>
     <p id="sub">한 줄 소개</p>
     <button id="go" type="button">시작 <kbd>Enter</kbd></button>
     <p id="best" class="small"></p>
